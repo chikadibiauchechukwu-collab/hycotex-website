@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# The XML sitemap is generated at build time when VITE_SITE_URL is set.
+# See README.md → "SEO and deployment".

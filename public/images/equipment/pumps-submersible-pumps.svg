@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Submersible Pumps — illustrative placeholder">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1b33"/>
+      <stop offset="55%" stop-color="#12294a"/>
+      <stop offset="100%" stop-color="#0a1628"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0 H0 V40" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <rect width="1200" height="900" fill="url(#grid)"/>
+  <rect width="1200" height="900" fill="url(#glow)"/>
+  <g opacity="0.95">
+      <circle cx="600" cy="410" r="142.79999999999998" fill="none" stroke="#e2e8f0" stroke-width="30.599999999999998"/>
+      <circle cx="600" cy="410" r="47.6" fill="#e2e8f0"/>
+      <path d="M742.8 410 h187.00000000000003 v102 " fill="none" stroke="#e2e8f0" stroke-width="30.599999999999998"/>
+      <rect x="389.2" y="355.6" width="68" height="108.8" rx="17" fill="#94a3b8"/></g>
+  <text x="600" y="700" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="52" font-weight="700" fill="#f8fafc">Submersible Pumps</text>
+  <text x="600" y="760" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="500" letter-spacing="6" fill="#14b8a6">PUMPS</text>
+  <rect x="340" y="36" width="520" height="52" rx="6" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.18"/>
+  <text x="600" y="70" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" letter-spacing="3" fill="#cbd5e1">ILLUSTRATIVE PLACEHOLDER — NOT STOCK</text>
+</svg>

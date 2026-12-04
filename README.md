@@ -1,0 +1,213 @@
+# HYCOTEX NIGERIA LIMITED — Website (v4)
+
+A cinematic, specification-led industrial engineering website for HYCOTEX NIGERIA LIMITED, Port Harcourt.
+Built with React 18, TypeScript, Vite, Tailwind CSS, Framer Motion, Three.js / React Three Fiber, Drei and GSAP.
+
+## Status
+
+**Verified in this environment**
+
+- `npm run typecheck` — passes.
+- `npm run build` — production build succeeds with no chunk-size warnings.
+- `npm run dev` and `npm run preview` — both serve the site.
+- Headless Chrome QC at an emulated 390 × 844 phone and 1440 px desktop:
+  - every route loads with no console errors and no horizontal overflow;
+  - mobile menu opens and closes with Escape;
+  - hero and explorer WebGL render, the explosion animates, and the component index opens with all 15 parts;
+  - the scroll story renders its 3D canvas on mobile and its readable static sequence under reduced motion;
+  - enquiry validation blocks empty submissions, the WhatsApp handoff reports exactly what happened, and a configured endpoint shows failure on HTTP 500 and success only on HTTP 200;
+  - sitemap/robots generation was tested with a temporary `VITE_SITE_URL` and then rebuilt clean.
+
+**Not verified here**
+
+- Physical phones/tablets and real-device performance; Chrome's emulation cannot measure GPU or battery cost.
+- Lighthouse scores.
+- Whether WebGL is available on a given visitor's device — the site handles failure, but does not guarantee 3D.
+
+Do a final pass on real hardware before launch using the checklist at the end of this file.
+
+## Design direction
+
+- **Palette:** graphite `#080B10` / obsidian `#050608` / dark steel `#151B24`; electric blue `#075DE8` / `#0879FF`; silver `#C6CDD6` / `#858E9B`; safety orange `#FF791F` used sparingly; warm white `#F4F6F8`.
+- **Type:** Sora (display), Manrope (body), IBM Plex Mono (technical labels).
+- **Tailwind token names are intentionally stable:** the `teal` scale now maps to electric industrial blue, and `ember` is the safety-orange accent. Existing classes keep compiling. See `tailwind.config.js`.
+- Motion is heavy and precise: masked headline reveals, section reveals, scroll-scrubbed 3D disassembly. Reduced-motion preferences disable animation, parallax, auto-rotation and scroll scrubbing.
+
+## Routes
+
+| Route | Page |
+| --- | --- |
+| `/` | Home — cinematic hero, live 3D pump, scroll disassembly, interactive explorer, catalogue, solutions, applications |
+| `/about` | Company profile, portrait, service areas, addresses |
+| `/services` | Seven engineering service areas |
+| `/products` | Machinery catalogue — searchable sourcing profiles (not stock listings) |
+| `/products/:slug` | Equipment-family profile; `/products/centrifugal-pumps` includes the full 3D viewer |
+| `/projects` | Application environments and project-publishing standards |
+| `/quotation` | Validated quotation/enquiry form |
+| `/contact` | Contact channels, address and enquiry form |
+| `/privacy` | Privacy policy |
+| `/terms` | Terms and conditions |
+| any other URL | 404 page |
+
+Additions since earlier builds: `/privacy`, `/terms`, and category-led machinery detail pages.
+
+## The 3D pump — what it actually is
+
+There are two genuine Three.js experiences, both using the same procedural assembly:
+
+1. **Home hero (`src/components/home/HeroPump.tsx`)** — the live model, slow orbit, pointer parallax on desktop, cinematic entrance. The viewport is non-interactive so it never traps page scrolling. It lazy-loads the Three.js chunk, pauses when off-screen or the tab is hidden, and falls back to a technical side-elevation drawing when WebGL is unavailable.
+2. **Scroll disassembly (`src/components/pump/PumpStorySection.tsx`)** — a tall section with a sticky viewport. GSAP ScrollTrigger maps scroll progress to camera position and exploded-view amount. It never hijacks the scroll wheel; a **Skip sequence** control is always visible. Reduced motion or no WebGL gets a readable static sequence instead.
+3. **Interactive explorer (`src/components/pump/CentrifugalPumpExperience.tsx`)** — drag to orbit, zoom, **Assembled / Exploded**, exploded slider, reset view, and 15 selectable components with general engineering descriptions.
+
+Honesty rules baked into the UI:
+
+- The model is labelled **illustrative / procedural / not a HYCOTEX product** wherever it appears.
+- Component text describes the function of that class of part. It is not a specification sheet, part number or performance claim.
+- Do not describe a video as interactive 3D. The interactive viewer is real geometry rendered live; the scroll sequence is scroll-driven 3D, not a film.
+
+No generated pump image, exploded render or disassembly video is shipped. If real HYCOTEX photography or a properly produced 15-second film is supplied later, add it as a labelled asset — keep the current disclosure text accurate for whichever medium is shown.
+
+### Swapping in a real model
+
+Parts, exploded offsets and story keyframes live in `src/components/pump/pumpData.ts`; geometry is in `pumpGeometry.ts` and assembled in `PumpModel.tsx`. To use a manufacturer GLB later, replace the relevant meshes in `PumpModel.tsx` and keep the same part IDs so selection, highlighting and the explorer index continue to work.
+
+## Soundtrack
+
+`src/components/audio/Soundtrack.tsx` generates an original ambient pad with the Web Audio API — no third-party recording is bundled or streamed, so there is no licensing exposure.
+
+- Off by default; nothing is created or played until the visitor presses play.
+- Play/pause, mute, volume slider and an active equalizer.
+- Lives in the fixed header and persists across route changes.
+- Preference is stored in `localStorage` only.
+
+## Enquiry system
+
+`src/components/forms/EnquiryForm.tsx` is shared by `/contact` and `/quotation`; `/enquiry` handles the catalogue cart.
+
+- Client-side validation for name, email, phone, interest, details and consent.
+- Every submission POSTs to `/api/enquiry` (`VITE_ENQUIRY_ENDPOINT` can override the path). The serverless function:
+  1. validates the enquiry;
+  2. saves it to Supabase **first** through the existing `submit_public_enquiry` RPC;
+  3. sends a notification to `ENQUIRY_TO_EMAIL` using Resend or Brevo;
+  4. records `notification_status`, `notification_error`, `notification_attempted_at` and `notification_sent_at` on the enquiry.
+- The customer's email is used as **Reply-To**; it is never the authenticated sender.
+- If email delivery fails, the enquiry remains in Supabase and the UI truthfully says it was saved but the notification failed. The Admin Dashboard shows the status and provider error.
+- `mailto:` links and WhatsApp handoffs remain available as separate direct options.
+- If the serverless endpoint is not running (e.g. plain `vite dev`), the frontend falls back to the Supabase RPC so the enquiry is still saved, and reports that email notification was not sent.
+
+Server-side environment variables (never `VITE_`): see `.env.example`:
+
+```text
+SUPABASE_URL
+SUPABASE_SERVICE_ROLE_KEY
+ENQUIRY_TO_EMAIL=hycotexnigerialimited2017@gmail.com
+ENQUIRY_FROM_EMAIL="HYCOTEX Website <verified-sender>"
+RESEND_API_KEY          # or
+BREVO_API_KEY
+```
+
+Payload contract:
+
+```json
+POST /api/enquiry
+Content-Type: application/json
+
+{
+  "name": "…",
+  "company": "…",        // optional
+  "email": "…",
+  "phone": "…",
+  "state": "…",
+  "deliveryLocation": "…",
+  "interest": "…",
+  "details": "…",
+  "items": [{ "name": "…", "categoryName": "…", "quantity": 1 }],
+  "preferredContact": "Email",
+  "source": "contact-page" | "quotation-page" | "product-enquiry"
+}
+```
+
+The response is `{ saved: true, id, emailStatus }` only after the database insert succeeds. `emailStatus` is `sent`, `failed` or `not_configured`. Provider error details are stored on the enquiry and shown in the admin dashboard; secrets are never returned to the browser.
+
+Apply `supabase/migrations/006_enquiry_notifications_and_role_guard.sql` before using the admin notification badges.
+
+## SEO
+
+- `index.html` carries base title, description, Open Graph/Twitter metadata, theme colours and Organization JSON-LD.
+- `src/hooks/useDocumentTitle.ts` updates title, description, Open Graph/Twitter title and canonical URL per route.
+- `public/robots.txt` allows crawling.
+- A sitemap needs absolute URLs. The production domain has not been confirmed, so it is **generated at build time only when `VITE_SITE_URL` is set**:
+
+```powershell
+$env:VITE_SITE_URL="https://www.your-confirmed-domain.com"
+npm run build
+```
+
+`scripts/seo.mjs` then writes `dist/sitemap.xml` (all routes, including equipment profiles) and a sitemap-aware `dist/robots.txt`. Without the variable, the build still succeeds and no invented domain is published.
+
+The site is a single-page app: configure the host to rewrite unknown paths to `index.html`, otherwise deep links such as `/products/centrifugal-pumps` will 404 at the server.
+
+## Run it
+
+Requirements: Node.js 20.19+ or 22.12+.
+
+```powershell
+npm install
+npm run typecheck
+npm run build
+npm run dev
+```
+
+Copy `.env.example` to `.env` and set only what is confirmed. Never commit `.env`.
+
+## Content-integrity rules
+
+These are deliberate product decisions, not unfinished copy:
+
+- `src/data/products.ts` and `src/data/projects.ts` are intentionally empty. No demonstration products, prices, clients, capacities, certifications, awards or completed projects are invented.
+- Machinery entries are **sourcing profiles**: equipment families HYCOTEX sources and supports. They do not imply stock, brand, model, capacity, price or lead time.
+- Category illustrations are technical line drawings labelled **illustrative**.
+- The About page states that history, registrations, certifications and the representative's full profile are published only once supplied and verified.
+- Company email is `hycotexnigerialimited2017@gmail.com` (overridable with `VITE_COMPANY_EMAIL`). Telephone and WhatsApp remain the verified channels.
+- Business hours and delivery terms are not promised until confirmed.
+
+## Assets
+
+Present:
+
+- `public/images/founder.jpg` — supplied company representative photograph, used on About with an "actual photo" label.
+- `public/images/brand-winch.webp` — brand artwork extracted from supplied material; labelled illustrative, not stock.
+- `public/favicon.svg`
+
+Not present and not referenced anywhere: generated pump hero renders, exploded renders, project photography, client logos, a disassembly video.
+
+## Structure (main additions)
+
+```
+scripts/seo.mjs                         post-build sitemap/robots generation
+src/
+├─ components/
+│  ├─ home/HeroPump.tsx                 live hero 3D stage with fallbacks
+│  ├─ audio/Soundtrack.tsx              original generative Web Audio ambience
+│  ├─ catalogue/EquipmentGlyph.tsx      technical line drawings
+│  ├─ catalogue/CategoryCard.tsx        machinery sourcing-profile card
+│  ├─ forms/EnquiryForm.tsx             validated, non-faking enquiry form
+│  └─ pump/                             procedural 3D assembly + experiences
+├─ data/equipment.ts                    sourcing profiles (no stock claims)
+├─ lib/enquiry.ts                       endpoint submission contract
+├─ hooks/useDocumentTitle.ts            per-page metadata + canonical
+└─ pages/                               Home, About, Services, Products, ProductDetail,
+                                        Projects, Quotation, Contact, Privacy, Terms, NotFound
+```
+
+## Pre-launch browser checklist
+
+1. All routes load at 390 px, 768 px and 1440 px with no horizontal scroll.
+2. Home hero: live 3D appears, orbits slowly, does not block scrolling; fallback drawing appears with WebGL disabled.
+3. Scroll disassembly scrubs smoothly, **Skip sequence** works, and reduced-motion shows the static sequence.
+4. Explorer: rotate, zoom, assembled/exploded, slider, reset, all 15 components selectable by click and index.
+5. Soundtrack: silent on load; play/pause, mute and volume work; playback continues across navigation.
+6. Enquiry form: validation messages, WhatsApp handoff message, and (if configured) real success/failure responses.
+7. Header transparent over hero, dark glass after scroll; mobile menu traps nothing and closes on navigation/Escape.
+8. Footer, legal links, 404, canonical URLs and sitemap output (when `VITE_SITE_URL` is set).
+9. Lighthouse/performance on a mid-range phone; confirm the Three.js chunk is lazy-loaded and only one 3D context runs at a time.

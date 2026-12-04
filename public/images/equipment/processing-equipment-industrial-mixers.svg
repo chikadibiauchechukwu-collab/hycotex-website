@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Industrial Mixers — illustrative placeholder">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1b33"/>
+      <stop offset="55%" stop-color="#12294a"/>
+      <stop offset="100%" stop-color="#0a1628"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#f472b6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#f472b6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0 H0 V40" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <rect width="1200" height="900" fill="url(#grid)"/>
+  <rect width="1200" height="900" fill="url(#glow)"/>
+  <g opacity="0.95">
+      <path d="M464 267.20000000000005 h272 l-47.6 285.59999999999997 h-176.8 z" fill="none" stroke="#e2e8f0" stroke-width="27.2"/>
+      <line x1="600" y1="199.2" x2="600" y2="393" stroke="#f472b6" stroke-width="27.2"/>
+      <line x1="525.2" y1="393" x2="674.8" y2="393" stroke="#f472b6" stroke-width="27.2"/></g>
+  <text x="600" y="700" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="52" font-weight="700" fill="#f8fafc">Industrial Mixers</text>
+  <text x="600" y="760" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="500" letter-spacing="6" fill="#f472b6">PROCESSING EQUIPMENT</text>
+  <rect x="340" y="36" width="520" height="52" rx="6" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.18"/>
+  <text x="600" y="70" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" letter-spacing="3" fill="#cbd5e1">ILLUSTRATIVE PLACEHOLDER — NOT STOCK</text>
+</svg>

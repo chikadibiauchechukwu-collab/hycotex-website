@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Industrial Filtration Units — illustrative placeholder">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1b33"/>
+      <stop offset="55%" stop-color="#12294a"/>
+      <stop offset="100%" stop-color="#0a1628"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0 H0 V40" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <rect width="1200" height="900" fill="url(#grid)"/>
+  <rect width="1200" height="900" fill="url(#glow)"/>
+  <g opacity="0.95">
+      <path d="M600 222.99999999999997 c115.60000000000001 122.39999999999999 149.6 204 149.6 265.2 a149.6 149.6 0 0 1 -299.2 0 c0 -61.199999999999996 34 -142.79999999999998 149.6 -265.2 z" fill="none" stroke="#e2e8f0" stroke-width="27.2"/>
+      <path d="M532 464.4 a68 68 0 0 0 136 0" fill="none" stroke="#2dd4bf" stroke-width="23.8"/></g>
+  <text x="600" y="700" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="52" font-weight="700" fill="#f8fafc">Industrial Filtration Units</text>
+  <text x="600" y="760" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="500" letter-spacing="6" fill="#2dd4bf">WATER TREATMENT</text>
+  <rect x="340" y="36" width="520" height="52" rx="6" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.18"/>
+  <text x="600" y="70" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" letter-spacing="3" fill="#cbd5e1">ILLUSTRATIVE PLACEHOLDER — NOT STOCK</text>
+</svg>

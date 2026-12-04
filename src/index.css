@@ -1,0 +1,141 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-mist-50 font-sans text-charcoal-800 antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-graphite-900;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    @apply bg-teal-500 text-white;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-teal-500 ring-offset-2 ring-offset-white;
+  }
+
+  .on-dark :focus-visible,
+  header :focus-visible,
+  footer :focus-visible {
+    @apply ring-offset-graphite-950;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0d1218;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2b3542;
+    border: 2px solid #0d1218;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #075de8;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Fine engineering grid for dark sections */
+  .bg-blueprint {
+    background-image:
+      linear-gradient(rgba(198, 205, 214, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(198, 205, 214, 0.055) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+
+  .bg-blueprint-fine {
+    background-image:
+      linear-gradient(rgba(198, 205, 214, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(198, 205, 214, 0.045) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .bg-blueprint-light {
+    background-image:
+      linear-gradient(rgba(21, 27, 36, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(21, 27, 36, 0.045) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+
+  .bg-noise {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+  }
+
+  .text-gradient-steel {
+    background: linear-gradient(104deg, #ffffff 0%, #e3e9f1 52%, #bcc8d7 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .text-gradient-blue {
+    background: linear-gradient(100deg, #2f86ff 0%, #075de8 52%, #6fa6ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Studio silver used behind machinery imagery */
+  .bg-studio {
+    background-image: radial-gradient(ellipse at 50% 38%, #f7f8fa 0%, #dde3ea 58%, #b8c2ce 100%);
+  }
+
+  .hairline-dark {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  .mask-fade-b {
+    -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+  }
+
+  .edge-glow {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 40px 120px -50px rgba(7, 93, 232, 0.55);
+  }
+
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+}

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Heavy-Duty Motors — illustrative placeholder">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1b33"/>
+      <stop offset="55%" stop-color="#12294a"/>
+      <stop offset="100%" stop-color="#0a1628"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0 H0 V40" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <rect width="1200" height="900" fill="url(#grid)"/>
+  <rect width="1200" height="900" fill="url(#glow)"/>
+  <g opacity="0.95">
+      <rect x="389.2" y="308" width="272" height="204" rx="40.8" fill="none" stroke="#e2e8f0" stroke-width="27.2"/>
+      <circle cx="715.6" cy="410" r="68" fill="none" stroke="#a78bfa" stroke-width="27.2"/>
+      <line x1="783.6" y1="410" x2="865.2" y2="410" stroke="#e2e8f0" stroke-width="27.2"/></g>
+  <text x="600" y="700" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="52" font-weight="700" fill="#f8fafc">Heavy-Duty Motors</text>
+  <text x="600" y="760" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="500" letter-spacing="6" fill="#a78bfa">ELECTRIC MOTORS</text>
+  <rect x="340" y="36" width="520" height="52" rx="6" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.18"/>
+  <text x="600" y="70" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" letter-spacing="3" fill="#cbd5e1">ILLUSTRATIVE PLACEHOLDER — NOT STOCK</text>
+</svg>
