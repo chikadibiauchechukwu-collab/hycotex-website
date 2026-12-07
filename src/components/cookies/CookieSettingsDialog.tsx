@@ -229,19 +229,19 @@ export function CookieSettingsDialog() {
                         enabled ? 'border-teal-400/25 bg-teal-500/[0.06]' : 'border-white/10 bg-white/[0.02]'
                       }`}
                     >
-                      <div className="flex items-start gap-3">
-                        <div
-                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
-                            enabled
-                              ? 'border-teal-400/30 bg-teal-500/10 text-teal-300'
-                              : 'border-white/10 bg-graphite-900 text-charcoal-300'
-                          }`}
-                        >
-                          <Icon className="h-4 w-4" aria-hidden="true" />
-                        </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <div
+                            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+                              enabled
+                                ? 'border-teal-400/30 bg-teal-500/10 text-teal-300'
+                                : 'border-white/10 bg-graphite-900 text-charcoal-300'
+                            }`}
+                          >
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                          </div>
 
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
                             <h3 id={titleId} className="font-display text-sm font-semibold !text-white">
                               {category.title}
                             </h3>
@@ -255,9 +255,6 @@ export function CookieSettingsDialog() {
                               </span>
                             )}
                           </div>
-                          <p id={descriptionId} className="mt-1.5 text-xs leading-relaxed text-charcoal-400">
-                            {category.description}
-                          </p>
                         </div>
 
                         <ConsentSwitch
@@ -270,6 +267,9 @@ export function CookieSettingsDialog() {
                           }}
                         />
                       </div>
+                      <p id={descriptionId} className="mt-2.5 text-xs leading-relaxed text-charcoal-400 sm:pl-11">
+                        {category.description}
+                      </p>
                     </div>
                   );
                 })}
@@ -288,28 +288,25 @@ export function CookieSettingsDialog() {
             </div>
 
             <div className="shrink-0 border-t border-white/10 bg-graphite-950/95 px-5 py-4 sm:px-6">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <p className="text-[0.65rem] leading-relaxed text-charcoal-400">
-                  Policy version <span className="font-mono text-charcoal-300">{policyVersion}</span>
-                  {savedAt ? ` · Last saved ${savedAt}` : ' · No preference saved yet'}
-                </p>
-
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-                  <button
-                    type="button"
-                    onClick={rejectOptional}
-                    className="rounded-sm px-2 py-2 font-mono text-[0.6rem] uppercase tracking-[0.14em] text-charcoal-300 transition-colors hover:text-white"
-                  >
-                    Reject optional
-                  </button>
-                  <Button onClick={acceptAll} variant="outlineLight" size="sm">
-                    Accept all
-                  </Button>
-                  <Button onClick={() => savePreferences(draft)} size="sm">
-                    Save preferences
-                  </Button>
-                </div>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+                <button
+                  type="button"
+                  onClick={rejectOptional}
+                  className="inline-flex w-full items-center justify-center whitespace-nowrap rounded-sm px-3 py-2 font-mono text-[0.6rem] uppercase tracking-[0.14em] text-charcoal-300 transition-colors hover:text-white sm:w-auto"
+                >
+                  Reject optional
+                </button>
+                <Button onClick={acceptAll} variant="outlineLight" size="sm" className="w-full whitespace-nowrap sm:w-auto">
+                  Accept all
+                </Button>
+                <Button onClick={() => savePreferences(draft)} size="sm" className="w-full whitespace-nowrap sm:w-auto">
+                  Save preferences
+                </Button>
               </div>
+              <p className="mt-3 text-[0.65rem] leading-relaxed text-charcoal-400">
+                Policy version <span className="font-mono text-charcoal-300">{policyVersion}</span>
+                {savedAt ? ` · Last saved ${savedAt}` : ' · No preference saved yet'}
+              </p>
             </div>
           </motion.div>
         </motion.div>
