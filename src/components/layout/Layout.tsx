@@ -7,6 +7,8 @@ import { Footer } from './Footer';
 import { ScrollProgress } from '@/components/ui/ScrollProgress';
 import { PageCurtain } from '@/components/ui/PageCurtain';
 import { EnquiryCartDrawer } from '@/components/marketplace/EnquiryCartDrawer';
+import { CookieConsent } from '@/components/cookies/CookieConsent';
+import { useCookieConsent } from '@/context/CookieConsentContext';
 import { generalEnquiryLink } from '@/lib/whatsapp';
 
 const AIChatAssistant = lazy(() => import('@/components/assistant/AIChatAssistant'));
@@ -23,6 +25,7 @@ function ScrollToTop() {
 
 export function Layout() {
   const { pathname } = useLocation();
+  const { isBannerVisible } = useCookieConsent();
   return (
     <>
       <a
@@ -34,6 +37,7 @@ export function Layout() {
       <PageCurtain />
       <ScrollProgress />
       <ScrollToTop />
+      <CookieConsent />
       <Header />
       <main id="main" tabIndex={-1} className="outline-none">
         {/* Keyed on the path so each route eases into place without fading. */}
@@ -48,21 +52,25 @@ export function Layout() {
       </main>
       <Footer />
       <EnquiryCartDrawer />
-      <Suspense fallback={null}>
-        <AIChatAssistant />
-      </Suspense>
-      <a
-        href={generalEnquiryLink}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Chat with HYCOTEX on WhatsApp"
-        className="group fixed bottom-5 right-5 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-graphite-900 text-white shadow-deep transition-all hover:-translate-y-0.5 hover:border-teal-400 hover:bg-teal-500"
-      >
-        <MessageCircle className="h-6 w-6" aria-hidden="true" />
-        <span className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap rounded-sm bg-graphite-950 px-3 py-1.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-white opacity-0 shadow-lift transition-opacity group-hover:opacity-100 sm:block">
-          WhatsApp us
-        </span>
-      </a>
+      {!isBannerVisible && (
+        <Suspense fallback={null}>
+          <AIChatAssistant />
+        </Suspense>
+      )}
+      {!isBannerVisible && (
+        <a
+          href={generalEnquiryLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Chat with HYCOTEX on WhatsApp"
+          className="group fixed bottom-5 right-5 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-graphite-900 text-white shadow-deep transition-all hover:-translate-y-0.5 hover:border-teal-400 hover:bg-teal-500"
+        >
+          <MessageCircle className="h-6 w-6" aria-hidden="true" />
+          <span className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap rounded-sm bg-graphite-950 px-3 py-1.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-white opacity-0 shadow-lift transition-opacity group-hover:opacity-100 sm:block">
+            WhatsApp us
+          </span>
+        </a>
+      )}
     </>
   );
 }

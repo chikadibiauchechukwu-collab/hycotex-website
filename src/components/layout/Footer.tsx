@@ -5,6 +5,7 @@ import { Logo } from '@/components/brand/Logo';
 import { siteConfig } from '@/config/site';
 import { generalEnquiryLink } from '@/lib/whatsapp';
 import { MARKETPLACE_CATEGORIES } from '@/data/marketplace';
+import { useCookieConsent } from '@/context/CookieConsentContext';
 
 const exploreLinks = [
   { to: '/about', label: 'About HYCOTEX' },
@@ -17,6 +18,7 @@ const exploreLinks = [
 
 export function Footer() {
   const { contact, addresses } = siteConfig;
+  const { openSettings } = useCookieConsent();
   return (
     <footer className="relative overflow-hidden bg-graphite-950 text-charcoal-300">
       <div className="h-px bg-gradient-to-r from-transparent via-teal-500/70 to-transparent" aria-hidden="true" />
@@ -130,6 +132,13 @@ export function Footer() {
             <Link to="/terms" className="transition-colors hover:text-white">
               Terms & conditions
             </Link>
+            <button
+              type="button"
+              onClick={(event) => openSettings(event.currentTarget)}
+              className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2 focus-visible:ring-offset-graphite-950"
+            >
+              Cookie settings
+            </button>
             <span className="hidden h-3 w-px bg-white/15 sm:block" aria-hidden="true" />
             <span className="font-mono text-[0.6rem] uppercase tracking-[0.16em]">Engineering without limits</span>
           </div>

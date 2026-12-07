@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Music2, Pause, Play, Volume1, Volume2, VolumeX } from 'lucide-react';
+import { useCookieConsent } from '@/context/CookieConsentContext';
 
 /**
  * Optional cinematic ambience — generated live with the Web Audio API, so no
@@ -48,9 +49,13 @@ function Equalizer({ active }: { active: boolean }) {
 }
 
 export function Soundtrack() {
+  const { preferences, hasValidConsent } = useCookieConsent();
+  const functionalAllowed = hasValidConsent && preferences.functional;
   const [open, setOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [prefs, setPrefs] = useState<Prefs>({ volume: 0.35, muted: false });
+  const [prefs, setPrefs] = useState<Prefs>(() =>
+    functionalAllowed ? readPrefs() : { volume: 0.35, muted: false },
+  );
   const [ready, setReady] = useState(false);
 
   const ctxRef = useRef<AudioContext | null>(null);
@@ -59,15 +64,25 @@ export function Soundtrack() {
   const timerRef = useRef<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setPrefs(readPrefs()), []);
-
+  // Functional storage is optional. It is written only while the visitor has
+  // granted functional consent, and the old preference is removed when that
+  // consent is absent or withdrawn.
   useEffect(() => {
+    if (!functionalAllowed) {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        /* storage may be unavailable */
+      }
+      return;
+    }
+
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
     } catch {
       /* ignore */
     }
-  }, [prefs]);
+  }, [prefs, functionalAllowed]);
 
   const targetGain = useCallback(() => (prefs.muted ? 0 : prefs.volume * 0.55), [prefs.muted, prefs.volume]);
 
