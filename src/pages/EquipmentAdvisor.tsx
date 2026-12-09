@@ -9,7 +9,6 @@ import {
   ExternalLink,
   GitCompare,
   Loader2,
-  Mail,
   MessageCircle,
   Plus,
   Search,
@@ -20,10 +19,10 @@ import {
 import { Container } from '@/components/ui/Container';
 import { PageHero } from '@/components/ui/PageHero';
 import { Reveal } from '@/components/ui/Reveal';
+import { EnquiryReference } from '@/components/forms/EnquiryReference';
 import { EquipmentGlyph } from '@/components/catalogue/EquipmentGlyph';
 import { allProfiles, loadApprovedProducts } from '@/data/equipment';
 import type { EquipmentProfile } from '@/data/equipment';
-import { siteConfig } from '@/config/site';
 import { enquiryWhatsAppLink, whatsappLink } from '@/lib/whatsapp';
 import { submitEnquiryToHycotex } from '@/services/enquirySubmission';
 import type { EnquirySubmissionResult } from '@/services/enquirySubmission';
@@ -89,7 +88,6 @@ export default function EquipmentAdvisor() {
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
   const [quoteError, setQuoteError] = useState('');
   const [quoteResult, setQuoteResult] = useState<EnquirySubmissionResult | null>(null);
-  const [quoteChannel, setQuoteChannel] = useState<'whatsapp' | 'email' | null>(null);
   const [savedWhatsAppHref, setSavedWhatsAppHref] = useState('');
   const lastSubmitRef = useRef(0);
 
@@ -192,7 +190,7 @@ export default function EquipmentAdvisor() {
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(quoteEmail.trim());
   const phoneDigits = quotePhone.replace(/\D/g, '');
 
-  const submitQuote = async (channel: 'whatsapp' | 'email') => {
+  const submitQuote = async () => {
     if (quoteSubmitting) return;
     setQuoteError('');
 
@@ -227,8 +225,6 @@ export default function EquipmentAdvisor() {
       return;
     }
 
-    const popup = channel === 'whatsapp' ? window.open('', '_blank') : null;
-
     setQuoteSubmitting(true);
     const result = await submitEnquiryToHycotex({
       name: quoteName.trim(),
@@ -238,15 +234,14 @@ export default function EquipmentAdvisor() {
       deliveryLocation: quoteLocation.trim(),
       interest: selectedNames || 'General equipment sourcing',
       details: quoteDetails || 'Equipment sourcing enquiry from the advisor.',
-      preferredContact: channel === 'whatsapp' ? 'WhatsApp' : 'Email',
+      preferredContact: 'WhatsApp',
       items: quotationItems,
       source: 'equipment-advisor',
     });
 
     if (!result.saved) {
-      popup?.close();
       lastSubmitRef.current = 0;
-      setQuoteError(result.error || 'The enquiry could not be saved. Please try again or use WhatsApp directly.');
+      setQuoteError(result.error || 'The enquiry could not be saved. Please try again or message us on WhatsApp.');
       setQuoteSubmitting(false);
       return;
     }
@@ -268,21 +263,11 @@ export default function EquipmentAdvisor() {
     });
 
     setQuoteResult(result);
-    setQuoteChannel(channel);
     setSavedWhatsAppHref(href);
     setQuoteSubmitting(false);
-    if (channel === 'whatsapp' && popup) popup.location.href = href;
   };
 
   const directWhatsAppHref = whatsappLink(buildQuotationText());
-  const mailtoHref = `mailto:${siteConfig.contact.email}?subject=${encodeURIComponent(
-    `Equipment Quotation Request — ${selectedNames}`,
-  )}&body=${encodeURIComponent(buildQuotationText())}`;
-  const savedMailtoHref = quoteResult?.reference
-    ? `mailto:${siteConfig.contact.email}?subject=${encodeURIComponent(
-        `Equipment Quotation Request ${quoteResult.reference} — ${selectedNames}`,
-      )}&body=${encodeURIComponent(buildQuotationText(quoteResult.reference))}`
-    : mailtoHref;
 
   return (
     <>
@@ -751,18 +736,12 @@ export default function EquipmentAdvisor() {
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-teal-300" aria-hidden="true" />
                   <div>
-                    <p className="font-display text-lg font-bold text-white">Your enquiry has been recorded.</p>
+                    <p className="font-display text-lg font-bold text-white">Your request has been received.</p>
                     <p className="mt-1 text-sm leading-relaxed text-charcoal-300">
-                      The HYCOTEX team can see your request.{' '}
-                      {quoteChannel === 'whatsapp'
-                        ? 'If the WhatsApp tab opened, press Send to deliver a copy; it is not sent automatically.'
-                        : 'Use the email button below to send a copy with your reference; it is not sent automatically.'}
+                      The HYCOTEX team can see your saved request and will respond using the contact details you
+                      provided. Keep your reference for follow-up.
                     </p>
-                    {quoteResult.reference && (
-                      <p className="mt-2 font-mono text-[0.62rem] uppercase tracking-[0.14em] text-teal-300">
-                        Reference: {quoteResult.reference}
-                      </p>
-                    )}
+                    <EnquiryReference reference={quoteResult.reference || ''} tone="dark" />
                     <div className="mt-4 flex flex-wrap gap-3">
                       <a
                         href={savedWhatsAppHref || directWhatsAppHref}
@@ -770,19 +749,12 @@ export default function EquipmentAdvisor() {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 rounded-sm bg-teal-500 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-teal-400"
                       >
-                        <MessageCircle className="h-4 w-4" /> Open WhatsApp
-                      </a>
-                      <a
-                        href={savedMailtoHref}
-                        className="inline-flex items-center gap-2 rounded-sm border border-white/20 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:border-teal-400"
-                      >
-                        <Mail className="h-4 w-4" /> Email a copy
+                        <MessageCircle className="h-4 w-4" /> Send a copy on WhatsApp
                       </a>
                       <button
                         type="button"
                         onClick={() => {
                           setQuoteResult(null);
-                          setQuoteChannel(null);
                           setSavedWhatsAppHref('');
                           setQuoteError('');
                           lastSubmitRef.current = 0;
@@ -801,7 +773,7 @@ export default function EquipmentAdvisor() {
                 noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
-                  void submitQuote('whatsapp');
+                  void submitQuote();
                 }}
               >
                 {/* Honeypot: visually hidden, never shown to real visitors. */}
@@ -880,23 +852,15 @@ export default function EquipmentAdvisor() {
                       </>
                     ) : (
                       <>
-                        <MessageCircle className="h-4 w-4" aria-hidden="true" /> Save &amp; open WhatsApp
+                        <MessageCircle className="h-4 w-4" aria-hidden="true" /> Submit request
                       </>
                     )}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={quoteSubmitting}
-                    onClick={() => void submitQuote('email')}
-                    className="inline-flex items-center gap-2 rounded-sm border border-white/20 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:border-teal-400 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <Mail className="h-4 w-4" aria-hidden="true" /> Save &amp; email a copy
                   </button>
                 </div>
 
                 <p className="mt-3 text-xs leading-relaxed text-charcoal-400">
-                  Submitting saves your request to the HYCOTEX enquiry system first and gives you a reference. WhatsApp
-                  or your email app opens afterwards so you can send a copy. You can also{' '}
+                  Submitting saves your request to the HYCOTEX enquiry system and shows your reference on screen. No
+                  email is required. After submitting you can optionally send a copy on WhatsApp. You can also{' '}
                   <a
                     href={directWhatsAppHref}
                     target="_blank"

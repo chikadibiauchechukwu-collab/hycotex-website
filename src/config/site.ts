@@ -46,7 +46,10 @@ export const siteConfig = {
     phoneHref: 'tel:+2348033387738',
     whatsappNumber: '2348033387738', // digits only, as wa.me requires
     whatsappDisplay: '+234 803 338 7738',
-    /** Official general business contact email. */
+    /**
+     * Internal contact record only. The public site does not display these
+     * addresses or open an email client; enquiries are saved in the system.
+     */
     email: envEmail,
     ownerEmail,
   },

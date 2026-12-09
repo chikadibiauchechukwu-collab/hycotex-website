@@ -1,7 +1,8 @@
-import { Mail } from 'lucide-react';
+import { MessageCircle, Phone } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Reveal } from '@/components/ui/Reveal';
 import { siteConfig } from '@/config/site';
+import { generalEnquiryLink } from '@/lib/whatsapp';
 
 /**
  * Editorial profile introducing Mr. Hygenius Chidi Anyanwu as the owner of
@@ -60,13 +61,24 @@ export function OwnerProfileSection() {
                 <p className="font-mono text-[0.65rem] uppercase tracking-[0.16em] text-charcoal-400">
                   Direct Contact
                 </p>
-                <a
-                  href={`mailto:${siteConfig.owner.email}`}
-                  className="mt-1.5 inline-flex items-center gap-2 text-sm font-medium text-teal-400 transition-colors hover:text-teal-300"
-                >
-                  <Mail className="h-4 w-4" aria-hidden="true" />
-                  {siteConfig.owner.email}
-                </a>
+                <div className="mt-1.5 flex flex-col gap-2">
+                  <a
+                    href={siteConfig.contact.phoneHref}
+                    className="inline-flex items-center gap-2 text-sm font-medium text-teal-400 transition-colors hover:text-teal-300"
+                  >
+                    <Phone className="h-4 w-4" aria-hidden="true" />
+                    {siteConfig.contact.phoneDisplay}
+                  </a>
+                  <a
+                    href={generalEnquiryLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-sm font-medium text-teal-400 transition-colors hover:text-teal-300"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    WhatsApp the team
+                  </a>
+                </div>
               </div>
             </div>
           </Reveal>

@@ -92,10 +92,6 @@ export interface DbEnquiry {
   additional_requirements: string | null;
   source?: string | null;
   status: string;
-  notification_status: 'pending' | 'sent' | 'failed' | 'not_configured' | null;
-  notification_error: string | null;
-  notification_attempted_at: string | null;
-  notification_sent_at: string | null;
   /** Present after migration 007. */
   whatsapp_follow_up?: string | null;
   created_at: string;
@@ -179,7 +175,7 @@ export async function fetchOverviewMetrics() {
     supabase.from('products').select('id', { count: 'exact', head: true }),
     supabase.from('categories').select('id', { count: 'exact', head: true }),
     supabase.from('inventory').select('availability_status, available_quantity, minimum_threshold'),
-    supabase.from('enquiries').select('id, status, created_at, full_name, notification_status').order('created_at', { ascending: false }).limit(10),
+    supabase.from('enquiries').select('id, status, created_at, full_name').order('created_at', { ascending: false }).limit(10),
     supabase.from('quotations').select('id, status, total_amount_ngn'),
     supabase.from('orders').select('id, status, total_amount_ngn, created_at').order('created_at', { ascending: false }).limit(10),
   ]);

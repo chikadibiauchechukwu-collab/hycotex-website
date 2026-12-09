@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, Clock3, Copy, ExternalLink, Mail, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Clock3, ExternalLink, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { PageHero } from '@/components/ui/PageHero';
 import { Button } from '@/components/ui/Button';
@@ -22,15 +21,7 @@ export default function Contact() {
   const [params] = useSearchParams();
   const isLetania = params.get('company')?.toLowerCase() === 'letania';
   const presetInterest = isLetania ? 'Letania Nigeria Limited — General Enquiry' : '';
-  const { contact, addresses, delivery, owner, sisterCompany } = siteConfig;
-  const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
-
-  const copyEmail = (email: string) => {
-    navigator.clipboard?.writeText(email).then(() => {
-      setCopiedEmail(email);
-      setTimeout(() => setCopiedEmail((cur) => (cur === email ? null : cur)), 2000);
-    });
-  };
+  const { contact, addresses, delivery, sisterCompany } = siteConfig;
 
   return (
     <>
@@ -101,75 +92,6 @@ export default function Contact() {
                   </span>
                   <ExternalLink className="h-4 w-4 text-charcoal-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
                 </a>
-              </Reveal>
-
-              <Reveal delay={0.08}>
-                <div className="space-y-3 rounded-sm border border-charcoal-200 bg-white p-5">
-                  <div className="flex items-start gap-4">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-graphite-950 text-teal-300">
-                      <Mail className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <span className="block font-mono text-[0.55rem] uppercase tracking-[0.18em] text-charcoal-600">
-                        HYCOTEX General Email
-                      </span>
-                      <div className="mt-1 flex items-center justify-between gap-2">
-                        <a
-                          href={`mailto:${contact.email}`}
-                          className="truncate font-display text-sm font-bold text-graphite-950 hover:text-teal-700 sm:text-base"
-                        >
-                          {contact.email}
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => copyEmail(contact.email)}
-                          aria-label="Copy HYCOTEX email"
-                          className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-charcoal-200 px-2 py-1 font-mono text-[0.55rem] uppercase tracking-[0.12em] text-charcoal-600 transition-colors hover:border-teal-500 hover:text-graphite-950"
-                        >
-                          {copiedEmail === contact.email ? (
-                            <>
-                              <Check className="h-3 w-3 text-teal-600" aria-hidden="true" /> Copied
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" aria-hidden="true" /> Copy
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-charcoal-100 pt-3">
-                    <span className="block font-mono text-[0.55rem] uppercase tracking-[0.18em] text-charcoal-600">
-                      Owner Direct ({owner.name})
-                    </span>
-                    <div className="mt-1 flex items-center justify-between gap-2">
-                      <a
-                        href={`mailto:${contact.ownerEmail}`}
-                        className="truncate font-display text-sm font-semibold text-graphite-950 hover:text-teal-700"
-                      >
-                        {contact.ownerEmail}
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => copyEmail(contact.ownerEmail)}
-                        aria-label="Copy owner email"
-                        className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-charcoal-200 px-2 py-1 font-mono text-[0.55rem] uppercase tracking-[0.12em] text-charcoal-600 transition-colors hover:border-teal-500 hover:text-graphite-950"
-                      >
-                        {copiedEmail === contact.ownerEmail ? (
-                          <>
-                            <Check className="h-3 w-3 text-teal-600" aria-hidden="true" /> Copied
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3 w-3" aria-hidden="true" /> Copy
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
               </Reveal>
             </div>
 

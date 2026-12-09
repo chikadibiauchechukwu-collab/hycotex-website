@@ -10,7 +10,6 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:env": "node scripts/check-env.mjs",
-    "test:enquiry": "node --experimental-strip-types scripts/test-enquiry.mjs",
     "db:migrate": "node scripts/apply-migration.mjs",
     "video:build": "node scripts/explainer/build-video.mjs"
   },

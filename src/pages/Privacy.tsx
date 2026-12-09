@@ -21,7 +21,7 @@ const sections: PrivacySection[] = [
   },
   {
     title: 'How the form works',
-    body: 'When you submit an enquiry, the details you enter are saved in the HYCOTEX enquiry system so the team can respond and keep track of your request. You receive a reference for the saved enquiry. Where email notification is configured, the system also attempts to send a notification email to the HYCOTEX team; if that email cannot be delivered, your enquiry remains saved and visible in the admin dashboard. The WhatsApp and email buttons are optional direct channels that open your own app; nothing is sent through them until you press Send.',
+    body: 'When you submit an enquiry, the details you enter are saved directly in the HYCOTEX enquiry system so the team can respond and keep track of your request. You receive a reference on screen for the saved enquiry. No email is sent and no email app is opened by the submission. A WhatsApp button is available after submission as an optional direct channel; it opens WhatsApp only when you choose it, and nothing is sent until you press Send there.',
   },
   {
     title: 'How information is used',
@@ -29,7 +29,7 @@ const sections: PrivacySection[] = [
   },
   {
     title: 'Sharing',
-    body: 'Your enquiry may be seen by the HYCOTEX team members who need it to respond. The site uses service providers for hosting, database storage and staff authentication, and optionally for enquiry notification email. Where WhatsApp is used, the message is also subject to WhatsApp\'s own privacy terms. We do not publish client details without permission.',
+    body: 'Your enquiry may be seen by the HYCOTEX team members who need it to respond. The site uses service providers for hosting, database storage and staff authentication. Where WhatsApp is used, the message is also subject to WhatsApp\'s own privacy terms. We do not publish client details without permission.',
   },
   {
     title: 'Cookies and local storage',
@@ -61,11 +61,11 @@ const sections: PrivacySection[] = [
   },
   {
     title: 'Third-party services actually used',
-    body: 'The site currently uses Supabase for database storage and staff authentication, Vercel for hosting and serverless functions, and Google Fonts for the typefaces requested by the page. If an email provider is configured, Resend or Brevo is used to send enquiry notification email. WhatsApp is opened only when you choose it. No analytics or advertising provider is currently connected. These providers may process standard technical data such as an IP address, browser information and the requested URL as part of delivering the site; their own privacy terms also apply.',
+    body: 'The site currently uses Supabase for database storage and staff authentication, Vercel for hosting, and Google Fonts for the typefaces requested by the page. WhatsApp is opened only when you choose it. No email provider, analytics service or advertising provider is connected. These providers may process standard technical data such as an IP address, browser information and the requested URL as part of delivering the site; their own privacy terms also apply.',
   },
   {
     title: 'Contact',
-    body: `Questions about this policy or your information can be sent to HYCOTEX NIGERIA LIMITED at ${siteConfig.addresses.business.lines.join(', ')}. Telephone: ${siteConfig.contact.phoneDisplay}. WhatsApp: ${siteConfig.contact.whatsappDisplay}. Email: ${siteConfig.contact.email}.`,
+    body: `Questions about this policy or your information can be sent to HYCOTEX NIGERIA LIMITED at ${siteConfig.addresses.business.lines.join(', ')}. Telephone: ${siteConfig.contact.phoneDisplay}. WhatsApp: ${siteConfig.contact.whatsappDisplay}. You can also use the enquiry form on the Contact page.`,
   },
 ];
 
@@ -82,13 +82,13 @@ export default function Privacy() {
         eyebrow="Legal"
         title="PRIVACY POLICY."
         index="09"
-        intro="How information submitted through this website is handled. This page describes the current implementation honestly, including database storage, optional email notification, the WhatsApp/email handoff and your cookie choices."
+        intro="How information submitted through this website is handled. This page describes the current implementation honestly, including database storage, the optional WhatsApp handoff and your cookie choices."
       />
       <section className="bg-mist-50 py-16 sm:py-20">
         <Container className="grid gap-10 lg:grid-cols-[0.35fr_0.65fr]">
           <aside className="lg:sticky lg:top-28 lg:self-start">
             <p className="font-mono text-[0.58rem] uppercase tracking-[0.2em] text-teal-700">Effective</p>
-            <p className="mt-1 text-sm text-charcoal-600">7 December 2026</p>
+            <p className="mt-1 text-sm text-charcoal-600">9 December 2026</p>
             <p className="mt-6 text-xs leading-relaxed text-charcoal-600">
               This is a plain-language website policy, not a substitute for legal advice. It will be reviewed as the
               enquiry system and any future online trading features evolve.

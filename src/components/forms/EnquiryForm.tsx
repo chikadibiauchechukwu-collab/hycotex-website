@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Loader2, Mail, MessageCircle, Minus, Plus, Send, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, MessageCircle, Minus, Plus, Send, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { EnquiryReference } from '@/components/forms/EnquiryReference';
 import { NIGERIAN_STATES } from '@/data/marketplace';
 import { listMarketplaceProducts } from '@/services/marketplaceRepository';
 import { services } from '@/data/services';
@@ -11,12 +12,12 @@ import { useEnquiryCart } from '@/context/EnquiryCartContext';
 import { resolvePricing } from '@/lib/pricing';
 import { formatNaira } from '@/lib/format';
 import { enquiryWhatsAppLink, whatsappLink } from '@/lib/whatsapp';
-import type { EmailNotificationStatus, EnquiryPayload } from '@/lib/enquiry';
+import type { EnquirySource } from '@/lib/enquiry';
 import { submitEnquiryToHycotex } from '@/services/enquirySubmission';
 import type { EnquiryCartItem, EnquiryItemPayload } from '@/types';
 
 interface Props {
-  source: EnquiryPayload['source'];
+  source: EnquirySource;
   presetInterest?: string;
 }
 
@@ -115,8 +116,6 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [errorText, setErrorText] = useState('');
   const [lastMessage, setLastMessage] = useState('');
-  const [emailStatus, setEmailStatus] = useState<EmailNotificationStatus | null>(null);
-  const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [submittedReference, setSubmittedReference] = useState<string | null>(null);
   const [savedWhatsAppHref, setSavedWhatsAppHref] = useState('');
   const lastSubmitRef = useRef(0);
@@ -203,11 +202,6 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
       ? cartItems.map((i) => `${i.name} (x${i.quantity})`).join(', ')
       : form.interest.trim();
 
-    // Open the WhatsApp tab inside the click handler so the browser does not
-    // block it once the asynchronous save completes. It is navigated only after
-    // Supabase confirms the enquiry was stored.
-    const popup = window.open('', '_blank');
-
     setStatus('sending');
     setErrorText('');
     const result = await submitEnquiryToHycotex({
@@ -244,17 +238,13 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
       });
 
       setStatus('success');
-      setEmailStatus(result.emailStatus);
-      setSubmittedId(result.id);
       setSubmittedReference(reference || null);
       setSavedWhatsAppHref(href);
       setForm((f) => ({ ...f, details: '', consent: false }));
-      if (popup) popup.location.href = href;
     } else {
-      popup?.close();
       lastSubmitRef.current = 0;
       setStatus('error');
-      setErrorText(result.error || 'The enquiry could not be saved. Please try again or use WhatsApp.');
+      setErrorText(result.error || 'The enquiry could not be saved. Please try again or message us on WhatsApp.');
     }
   };
 
@@ -274,8 +264,6 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
     setErrors({});
     setStatus('idle');
     setErrorText('');
-    setEmailStatus(null);
-    setSubmittedId(null);
     setSubmittedReference(null);
     setSavedWhatsAppHref('');
     lastSubmitRef.current = 0;
@@ -285,47 +273,25 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
     return (
       <div className="rounded-sm border border-teal-500/30 bg-teal-50 p-7 sm:p-9" role="status" aria-live="polite">
         <CheckCircle2 className="h-9 w-9 text-teal-600" aria-hidden="true" />
-        <h3 className="mt-4 font-display text-2xl font-bold text-graphite-950">Enquiry recorded.</h3>
+        <h3 className="mt-4 font-display text-2xl font-bold text-graphite-950">Enquiry received.</h3>
         <p className="mt-2 max-w-md text-charcoal-600">
-          Thank you. Your request has been saved to the HYCOTEX enquiry system and the team can now see it. If a
-          WhatsApp tab opened, press Send to deliver a copy. We will confirm final pricing, availability, and delivery
-          details using the contact details you provided.
+          Thank you. Your request is saved in the HYCOTEX enquiry system and the team can see it. We will contact you
+          using the details you provided to confirm pricing, availability and delivery.
         </p>
 
-        <div className="mt-5 rounded-sm border border-charcoal-200 bg-white p-4 text-xs leading-relaxed">
-          <p className="font-semibold text-graphite-950">
-            {emailStatus === 'sent' && 'A notification email was sent to the HYCOTEX team.'}
-            {emailStatus === 'failed' &&
-              'Your enquiry was saved, but the notification email could not be delivered. It is still visible to the team in the admin dashboard.'}
-            {emailStatus === 'not_configured' &&
-              'Your enquiry was saved. Email notification is not configured on this deployment, so the team will see it in the admin dashboard.'}
-            {!emailStatus && 'Your enquiry was saved for the HYCOTEX team.'}
+        <EnquiryReference reference={submittedReference || ''} />
+
+        <div className="mt-5 rounded-sm border border-charcoal-200 bg-white p-4 text-xs leading-relaxed text-charcoal-600">
+          <p className="font-semibold text-graphite-950">What happens next</p>
+          <p className="mt-1">
+            Keep your reference for follow-up. You can also send a copy of this enquiry to the team on WhatsApp; it is
+            optional and opens in a separate tab only when you choose it.
           </p>
-          {submittedReference && (
-            <p className="mt-1 font-mono text-[0.6rem] uppercase tracking-[0.12em] text-charcoal-600">
-              Reference: {submittedReference}
-            </p>
-          )}
-          {submittedId && !submittedReference && (
-            <p className="mt-1 font-mono text-[0.6rem] uppercase tracking-[0.12em] text-charcoal-600">
-              Saved record: {submittedId.slice(0, 8)}
-            </p>
-          )}
         </div>
 
         <div className="mt-6 flex flex-wrap gap-3">
           <Button href={savedWhatsAppHref || whatsappLink(lastMessage)} variant="primary">
-            <MessageCircle className="h-4 w-4" aria-hidden="true" /> Open WhatsApp with this enquiry
-          </Button>
-          <Button
-            href={`mailto:${siteConfig.contact.email}?subject=${encodeURIComponent(
-              submittedReference ? `HYCOTEX enquiry ${submittedReference}` : 'HYCOTEX enquiry',
-            )}&body=${encodeURIComponent(
-              `${submittedReference ? `Reference: ${submittedReference}\n\n` : ''}${lastMessage}`,
-            )}`}
-            variant="outline"
-          >
-            <Mail className="h-4 w-4" aria-hidden="true" /> Also send by email
+            <MessageCircle className="h-4 w-4" aria-hidden="true" /> Send a copy on WhatsApp
           </Button>
           {cartItems.length > 0 && (
             <Button onClick={clearCart} variant="outline">
@@ -636,40 +602,14 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
           ) : (
             <>
               <Send className="h-4 w-4" aria-hidden="true" />
-              Submit order / enquiry
+              Submit enquiry
             </>
           )}
         </Button>
-        <Button
-          href={`mailto:${siteConfig.contact.email}?subject=${encodeURIComponent(
-            `HYCOTEX Order / Enquiry${form.interest ? ` — ${form.interest}` : ''}`,
-          )}&body=${encodeURIComponent(
-            [
-              `Name: ${form.name || '(not provided)'}`,
-              `Phone: ${form.phone || '(not provided)'}`,
-              form.company ? `Company: ${form.company}` : '',
-              form.state ? `State: ${form.state}` : '',
-              form.deliveryLocation ? `Delivery Location: ${form.deliveryLocation}` : '',
-              form.interest ? `Interest: ${form.interest}` : '',
-              cartItems.length > 0
-                ? `\nSelected Equipment:\n${cartItems.map((i) => `- ${i.name} x ${i.quantity}`).join('\n')}`
-                : '',
-              form.details ? `\nDetails:\n${form.details}` : '',
-            ]
-              .filter(Boolean)
-              .join('\n'),
-          )}`}
-          variant="outline"
-          size="lg"
-        >
-          <Mail className="h-4 w-4" aria-hidden="true" />
-          Send via Email app
-        </Button>
         <p className="max-w-xs text-[0.68rem] leading-relaxed text-charcoal-600">
-          Submitting saves your enquiry to our secure system and gives you a reference. WhatsApp then opens with that
-          reference so you can send a copy to the team. Where email notification is configured, the team is also
-          notified automatically; otherwise the saved enquiry is visible in the admin dashboard. Final pricing and
-          availability are confirmed before order acceptance.
+          Submitting saves your enquiry to our secure system and gives you a reference. No email is required and
+          nothing leaves this page. After submitting, you can optionally send a copy to the team on WhatsApp. Final
+          pricing and availability are confirmed before order acceptance.
         </p>
       </div>
 

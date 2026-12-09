@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, MapPin, Phone, MessageCircle, Mail } from 'lucide-react';
+import { ArrowUpRight, MapPin, Phone, MessageCircle } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Logo } from '@/components/brand/Logo';
 import { siteConfig } from '@/config/site';
@@ -105,11 +105,6 @@ export function Footer() {
             >
               <MessageCircle className="h-4 w-4 text-teal-400" aria-hidden="true" /> WhatsApp {contact.whatsappDisplay}
             </a>
-            {contact.email && (
-              <a href={`mailto:${contact.email}`} className="flex items-center gap-3 transition-colors hover:text-white">
-                <Mail className="h-4 w-4 text-teal-400" aria-hidden="true" /> {contact.email}
-              </a>
-            )}
           </address>
         </div>
       </Container>

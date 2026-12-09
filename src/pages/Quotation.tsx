@@ -93,13 +93,12 @@ export default function Quotation() {
               <div className="rounded-sm bg-graphite-950 p-6 text-white">
                 <p className="font-mono text-[0.58rem] uppercase tracking-[0.18em] text-teal-300">How this works for now</p>
                 <p className="mt-3 text-sm leading-relaxed text-charcoal-300">
-                  Submitting saves your enquiry to the secure HYCOTEX enquiry system and gives you a reference. Where
-                  email notification is configured, the team is also notified automatically; otherwise the saved
-                  enquiry is visible in the admin dashboard. WhatsApp opens so you can send a copy.
+                  Submitting saves your enquiry directly to the secure HYCOTEX enquiry system and shows your
+                  reference on screen. The team sees it in the admin dashboard; no email is sent or required.
                 </p>
                 <p className="mt-3 text-[0.68rem] leading-relaxed text-charcoal-400">
-                  You can still open WhatsApp or your own email app as a separate option. Nothing is sent through those
-                  channels until you press Send.
+                  After submitting, you can optionally send a copy on WhatsApp. Nothing is sent through WhatsApp until
+                  you press Send there.
                 </p>
                 <Button to="/contact" variant="outlineLight" className="mt-5">
                   Contact details

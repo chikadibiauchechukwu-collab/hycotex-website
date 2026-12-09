@@ -8,18 +8,20 @@ import {
   ArrowRight,
   CheckCircle2,
   ClipboardList,
-  Mail,
+  Loader2,
   MessageCircle,
   Minus,
   Package,
   Phone,
   Plus,
+  Send,
   Trash2,
 } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { PageHero } from '@/components/ui/PageHero';
 import { Button } from '@/components/ui/Button';
 import { Reveal } from '@/components/ui/Reveal';
+import { EnquiryReference } from '@/components/forms/EnquiryReference';
 import { useEnquiryCart } from '@/context/EnquiryCartContext';
 import { listMarketplaceProducts } from '@/services/marketplaceRepository';
 import { siteConfig } from '@/config/site';
@@ -31,7 +33,6 @@ import type { EnquirySubmissionResult } from '@/services/enquirySubmission';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 type ContactMethod = 'WhatsApp' | 'Email' | 'Phone call';
-type SubmissionChannel = 'whatsapp' | 'email';
 
 interface EnquiryDraft {
   fullName: string;
@@ -105,14 +106,13 @@ const labelCls = 'block font-mono text-[0.6rem] uppercase tracking-[0.16em] text
 export default function Enquiry() {
   useDocumentTitle(
     'Product Enquiry & Order Submission',
-    'Review your selected industrial equipment and save a quotation enquiry to HYCOTEX Nigeria Limited. WhatsApp and email copies remain available.',
+    'Review your selected industrial equipment and save a quotation enquiry directly to HYCOTEX Nigeria Limited. You receive a reference on screen.',
   );
 
   const reduceMotion = useReducedMotion();
   const { items, totalUnits, verifiedEstimate, updateQuantity, removeItem, clearCart } = useEnquiryCart();
   const [draft, setDraft] = useState<EnquiryDraft>(loadDraft);
   const [errors, setErrors] = useState<Partial<Record<keyof EnquiryDraft | 'items', string>>>({});
-  const [submittedChannel, setSubmittedChannel] = useState<SubmissionChannel | null>(null);
   const [submittedResult, setSubmittedResult] = useState<EnquirySubmissionResult | null>(null);
   const [submitError, setSubmitError] = useState('');
   const [isOpeningChannel, setIsOpeningChannel] = useState(false);
@@ -212,23 +212,8 @@ export default function Enquiry() {
 
   const whatsappHref = useMemo(() => whatsappLink(formattedMessage), [formattedMessage]);
 
-  const mailtoHref = useMemo(() => {
-    const subject = encodeURIComponent(
-      `HYCOTEX Product Enquiry — ${draft.fullName.trim() || 'Customer'} (${totalUnits} unit${totalUnits === 1 ? '' : 's'})`,
-    );
-    const body = encodeURIComponent(formattedMessage);
-    return `mailto:${siteConfig.contact.email}?subject=${subject}&body=${body}`;
-  }, [draft.fullName, totalUnits, formattedMessage]);
-
-  // Once the enquiry is saved, carry its reference into the optional email copy.
-  const successMailtoHref = submittedResult?.reference
-    ? `mailto:${siteConfig.contact.email}?subject=${encodeURIComponent(
-        `HYCOTEX Product Enquiry ${submittedResult.reference}`,
-      )}&body=${encodeURIComponent(`Reference: ${submittedResult.reference}\n\n${formattedMessage}`)}`
-    : mailtoHref;
-
-  const handleChannelSubmit = async (channel: SubmissionChannel, e?: FormEvent) => {
-    e?.preventDefault();
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
     if (isOpeningChannel) return;
     if (!validate()) return;
 
@@ -248,10 +233,6 @@ export default function Enquiry() {
 
     setIsOpeningChannel(true);
     setSubmitError('');
-
-    // Open the WhatsApp window inside the click handler so browsers do not
-    // treat it as a blocked popup after the save request completes.
-    const popup = channel === 'whatsapp' ? window.open('', '_blank') : null;
 
     const result = await submitEnquiryToHycotex({
       name: draft.fullName.trim(),
@@ -285,7 +266,6 @@ export default function Enquiry() {
     });
 
     if (!result.saved) {
-      popup?.close();
       lastSubmitRef.current = 0;
       setSubmitError(result.error || 'The enquiry could not be saved. Please try again.');
       setIsOpeningChannel(false);
@@ -310,12 +290,6 @@ export default function Enquiry() {
       sourceLabel: 'product enquiry',
     });
     setSavedWhatsAppHref(savedWhatsApp);
-
-    if (channel === 'whatsapp' && popup) {
-      popup.location.href = savedWhatsApp;
-    }
-
-    setSubmittedChannel(channel);
     setIsOpeningChannel(false);
   };
 
@@ -325,7 +299,7 @@ export default function Enquiry() {
         eyebrow="Product enquiry & quotation"
         title="SUBMIT YOUR EQUIPMENT ENQUIRY."
         index="05"
-        intro="Review your selected industrial equipment, confirm your delivery location, and save your enquiry to HYCOTEX Nigeria Limited. You can then open WhatsApp or your own email app to send a copy."
+        intro="Review your selected industrial equipment, confirm your delivery location, and save your enquiry directly to HYCOTEX Nigeria Limited. Your enquiry stays on the website and you receive a reference on screen."
       >
         <div className="flex flex-wrap gap-3">
           <Button to="/products" variant="outlineLight" size="lg">
@@ -342,7 +316,7 @@ export default function Enquiry() {
       <section className="on-dark relative overflow-hidden border-t border-white/10 bg-graphite-950 py-14 text-white sm:py-20">
         <div className="pointer-events-none absolute inset-0 bg-blueprint opacity-35" aria-hidden="true" />
         <Container className="relative">
-          {submittedChannel ? (
+          {submittedResult ? (
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
@@ -355,39 +329,19 @@ export default function Enquiry() {
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-teal-400/30 bg-teal-500/15 text-teal-300">
                   <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="font-mono text-[0.6rem] uppercase tracking-[0.2em] text-teal-300">
-                    {submittedChannel === 'whatsapp' ? 'Recorded · WhatsApp prepared' : 'Recorded · email option ready'}
+                    Recorded · saved in the HYCOTEX system
                   </p>
                   <h2 className="mt-1.5 font-display text-2xl font-bold !text-white sm:text-3xl">
-                    Your enquiry has been recorded.
+                    Your enquiry has been received.
                   </h2>
                   <p className="mt-2 text-sm leading-relaxed text-charcoal-300">
-                    {submittedChannel === 'whatsapp'
-                      ? 'Your details are stored in the HYCOTEX enquiry system. If your WhatsApp chat opened, press Send to deliver a copy to the engineering team.'
-                      : 'Your details are stored in the HYCOTEX enquiry system. Use the button below to open your email app if you also want to send a copy; opening it does not automatically send the message.'}
+                    Your details are saved in the HYCOTEX enquiry system and the technical team can see them. They will
+                    respond using your preferred contact method. Keep your reference for any follow-up.
                   </p>
 
-                  <div className="mt-4 rounded-sm border border-white/10 bg-graphite-950/70 p-3.5 text-xs leading-relaxed text-charcoal-300">
-                    <p className="font-semibold text-white">
-                      {submittedResult?.emailStatus === 'sent' && 'Notification email sent to the HYCOTEX team.'}
-                      {submittedResult?.emailStatus === 'failed' &&
-                        'Notification email failed. Your enquiry is still saved and visible in the admin dashboard.'}
-                      {submittedResult?.emailStatus === 'not_configured' &&
-                        'Email notification is not configured on this deployment. Your enquiry is saved and visible in the admin dashboard.'}
-                      {!submittedResult?.emailStatus && 'Your enquiry is saved for the HYCOTEX team.'}
-                    </p>
-                    {submittedResult?.reference && (
-                      <p className="mt-1 font-mono text-[0.58rem] uppercase tracking-[0.12em] text-charcoal-300">
-                        Reference: {submittedResult.reference}
-                      </p>
-                    )}
-                    {submittedResult?.id && !submittedResult?.reference && (
-                      <p className="mt-1 font-mono text-[0.58rem] uppercase tracking-[0.12em] text-charcoal-300">
-                        Saved record: {submittedResult.id.slice(0, 8)}
-                      </p>
-                    )}
-                  </div>
+                  <EnquiryReference reference={submittedResult.reference || ''} tone="dark" />
                 </div>
               </div>
 
@@ -419,26 +373,9 @@ export default function Enquiry() {
               </div>
 
               <div className="mt-6 flex flex-wrap gap-3">
-                <Button
-                  href={submittedChannel === 'whatsapp' ? savedWhatsAppHref || whatsappHref : successMailtoHref}
-                  variant="primary"
-                  size="lg"
-                >
-                  {submittedChannel === 'whatsapp' ? (
-                    <>
-                      <MessageCircle className="h-4 w-4" aria-hidden="true" /> Open WhatsApp again
-                    </>
-                  ) : (
-                    <>
-                      <Mail className="h-4 w-4" aria-hidden="true" /> Open Email app
-                    </>
-                  )}
+                <Button href={savedWhatsAppHref || whatsappHref} variant="primary" size="lg">
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" /> Send a copy on WhatsApp
                 </Button>
-                {submittedChannel === 'email' && savedWhatsAppHref && (
-                  <Button href={savedWhatsAppHref} variant="outlineLight" size="lg">
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" /> Open WhatsApp
-                  </Button>
-                )}
                 <Button to="/products" variant="outlineLight" size="lg">
                   Return to catalogue
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -446,7 +383,6 @@ export default function Enquiry() {
                 <button
                   type="button"
                   onClick={() => {
-                    setSubmittedChannel(null);
                     setSubmittedResult(null);
                     setSubmitError('');
                     setSavedWhatsAppHref('');
@@ -464,7 +400,7 @@ export default function Enquiry() {
               <Reveal>
                 <form
                   id="enq-form"
-                  onSubmit={(e) => handleChannelSubmit('whatsapp', e)}
+                  onSubmit={handleSubmit}
                   noValidate
                   className="rounded-sm border border-white/10 bg-graphite-900/90 p-6 shadow-deep backdrop-blur-xl sm:p-8"
                 >
@@ -494,13 +430,9 @@ export default function Enquiry() {
                         Your enquiry was not saved: {submitError}
                       </p>
                       <p className="mt-2 pl-6 text-xs leading-relaxed">
-                        You can try again, or send the same details directly:{' '}
+                        You can try again, or message the team directly on{' '}
                         <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
                           WhatsApp
-                        </a>{' '}
-                        ·{' '}
-                        <a href={mailtoHref} className="font-semibold underline">
-                          Email
                         </a>
                         .
                       </p>
@@ -679,30 +611,21 @@ export default function Enquiry() {
                   </div>
 
                   <div className="mt-7 border-t border-white/10 pt-6">
-                    <p className="font-mono text-[0.58rem] uppercase tracking-[0.18em] text-charcoal-400">
-                      Choose submission channel
-                    </p>
-                    <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-                      <Button type="submit" size="lg" disabled={isOpeningChannel} className="flex-1">
-                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                        Save &amp; open WhatsApp
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outlineLight"
-                        size="lg"
-                        disabled={isOpeningChannel}
-                        onClick={() => handleChannelSubmit('email')}
-                        className="flex-1"
-                      >
-                        <Mail className="h-4 w-4" aria-hidden="true" />
-                        Save &amp; email a copy
-                      </Button>
-                    </div>
+                    <Button type="submit" size="lg" disabled={isOpeningChannel} className="w-full">
+                      {isOpeningChannel ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Saving enquiry…
+                        </>
+                      ) : (
+                        <>
+                          <Send className="h-4 w-4" aria-hidden="true" /> Submit enquiry
+                        </>
+                      )}
+                    </Button>
                     <p className="mt-3 text-xs leading-relaxed text-charcoal-400">
                       Submitting saves your complete equipment list and contact details to the HYCOTEX enquiry
-                      system first. It then opens WhatsApp or your default email client so you can send a copy. No
-                      payment is taken online.
+                      system and shows your reference on screen. No email is required and no payment is taken
+                      online. After submitting, you can optionally send a copy on WhatsApp.
                     </p>
                   </div>
                 </form>

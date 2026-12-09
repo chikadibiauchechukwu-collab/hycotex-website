@@ -36,38 +36,31 @@ in a `VITE_*` variable.
 
 | Name | Notes |
 | --- | --- |
-| `VITE_COMPANY_EMAIL` | Public company address. Falls back to the built-in HYCOTEX address. |
-| `VITE_OWNER_EMAIL` | Public owner address shown in the footer/contact page. |
 | `VITE_SITE_URL` | Final production origin, no trailing slash. Required only for `sitemap.xml` and the sitemap-aware `robots.txt`. Leave empty until the domain is confirmed. |
 
 ### Optional frontend endpoints
 
 | Name | Default / purpose |
 | --- | --- |
-| `VITE_ENQUIRY_ENDPOINT` | Defaults to `/api/enquiry`. Do not put credentials here. |
 | `VITE_SEARCH_ENDPOINT` | Optional supplier-search proxy. |
 | `VITE_AI_ENDPOINT` | Optional AI assistant proxy. |
 
-### Optional server-side features
+### Optional server-side feature
 
 | Name | Purpose |
 | --- | --- |
-| `SUPABASE_URL` | Server-side Supabase URL. Falls back to `VITE_SUPABASE_URL`. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only. Enables `/api/enquiry` to save with the service role and update notification status. Never expose this to the browser. |
-| `ENQUIRY_TO_EMAIL` | Recipient for enquiry notifications. |
-| `ENQUIRY_FROM_EMAIL` | Verified sender address. |
-| `RESEND_API_KEY` **or** `BREVO_API_KEY` | Email provider. Configure at most one. |
-| `ENQUIRY_DEBUG` | Set to `true` only temporarily for extra server logs. |
-| `SERPER_API_KEY` | Enables `/api/search` supplier search. |
+| `SERPER_API_KEY` | Enables `/api/search` supplier search. Server-only. |
 
-## Zero-budget mode
+## In-site enquiry save
 
-If `SUPABASE_SERVICE_ROLE_KEY` is not set:
+Enquiries are saved by the browser directly through the restricted
+`submit_public_enquiry` Supabase RPC. There is no `/api/enquiry` function, no
+service-role key requirement, no notification email and no mailto handoff.
 
-- `/api/enquiry` returns `503` and the browser falls back to the restricted
-  `submit_public_enquiry` RPC.
-- The enquiry is still saved in Supabase.
-- The admin dashboard shows the email as not configured. This is expected.
+- The customer sees a `HYC-ENQ-...` reference on screen and can copy it.
+- The team sees the enquiry in the admin dashboard.
+- An optional WhatsApp copy is the only handoff, and it opens only when the
+  customer chooses it.
 
 ## Deployment steps
 
@@ -80,14 +73,14 @@ If `SUPABASE_SERVICE_ROLE_KEY` is not set:
 6. Submit one real test enquiry from the live site and confirm:
    - the success screen shows a `HYC-ENQ-...` reference;
    - the row appears in Supabase `enquiries` and `enquiry_items`;
-   - the WhatsApp hand-off opens with the reference and details;
+   - the optional WhatsApp copy opens with the reference and details;
    - the admin dashboard shows the enquiry, reference and follow-up status.
 7. Delete the test enquiry through the admin dashboard or the scoped cleanup
    query. Do not run broad deletes against production.
 
 ## Security rules
 
-- Never commit `.env`, `.env.local`, backups, tokens or service-role keys.
-- Never add `SUPABASE_SERVICE_ROLE_KEY` as a `VITE_*` variable.
-- Keep the Supabase service-role key server-side only.
+- Never commit `.env`, `.env.local`, backups or tokens.
+- Only the publishable/anon Supabase key belongs in the browser build.
+- Never put a service-role key in a `VITE_*` variable.
 - Rotate any key that is accidentally exposed.

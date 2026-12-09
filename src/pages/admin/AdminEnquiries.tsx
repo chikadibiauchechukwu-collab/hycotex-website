@@ -10,20 +10,6 @@ const STATUSES = ['New', 'Contacted', 'Under Review', 'Quotation Prepared', 'Awa
 
 const FOLLOW_UP_OPTIONS = ['Not contacted', 'Contacted', 'Customer replied', 'Closed'] as const;
 
-const NOTIFICATION_LABELS: Record<string, string> = {
-  sent: 'Email sent',
-  failed: 'Email failed',
-  not_configured: 'Email not configured',
-  pending: 'Email pending',
-};
-
-const NOTIFICATION_STYLES: Record<string, string> = {
-  sent: 'border-teal-400/30 bg-teal-500/15 text-teal-300',
-  failed: 'border-ember-400/40 bg-ember-500/10 text-ember-300',
-  not_configured: 'border-white/15 bg-graphite-950 text-charcoal-300',
-  pending: 'border-white/15 bg-graphite-950 text-charcoal-400',
-};
-
 const SOURCE_LABELS: Record<string, string> = {
   'contact-page': 'Contact form',
   'quotation-page': 'Request a quote',
@@ -221,27 +207,6 @@ export default function AdminEnquiries() {
                       </a>
                     )}
                   </div>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-                  <span
-                    className={`rounded-sm border px-2.5 py-1 font-mono text-[0.55rem] uppercase tracking-[0.12em] ${
-                      NOTIFICATION_STYLES[enq.notification_status ?? 'pending'] ?? NOTIFICATION_STYLES.pending
-                    }`}
-                    title={enq.notification_error ?? undefined}
-                  >
-                    {NOTIFICATION_LABELS[enq.notification_status ?? 'pending'] ?? 'Email pending'}
-                  </span>
-                  {enq.notification_sent_at && (
-                    <span className="text-[0.65rem] text-charcoal-400">
-                      Sent {new Date(enq.notification_sent_at).toLocaleString('en-NG')}
-                    </span>
-                  )}
-                  {enq.notification_error && (
-                    <span className="w-full text-[0.65rem] leading-relaxed text-ember-300">
-                      {enq.notification_error}
-                    </span>
-                  )}
                 </div>
 
                 {enq.enquiry_items && enq.enquiry_items.length > 0 && (

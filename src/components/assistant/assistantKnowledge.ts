@@ -46,15 +46,12 @@ export const assistantKnowledge = {
   owner: {
     name: siteConfig.owner.name,
     role: siteConfig.owner.role,
-    email: siteConfig.owner.email,
   },
   contact: {
     phoneDisplay: siteConfig.contact.phoneDisplay,
     phoneHref: siteConfig.contact.phoneHref,
     whatsappNumber: siteConfig.contact.whatsappNumber,
     whatsappDisplay: siteConfig.contact.whatsappDisplay,
-    generalEmail: siteConfig.contact.email,
-    ownerEmail: siteConfig.contact.ownerEmail,
     address: siteConfig.addresses.business.lines.join(', '),
   },
 } as const;

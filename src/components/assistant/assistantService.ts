@@ -10,30 +10,6 @@ const AI_ENDPOINT = (import.meta.env.VITE_AI_ENDPOINT as string | undefined)?.tr
 
 export const isLiveAIConfigured = Boolean(AI_ENDPOINT);
 
-function buildMailtoHandoff(draft: EnquiryDraft): string {
-  const to =
-    draft.business === 'Letania Nigeria Limited'
-      ? assistantKnowledge.contact.ownerEmail
-      : assistantKnowledge.contact.generalEmail;
-  const subject = encodeURIComponent(
-    `Enquiry for ${draft.business || 'HYCOTEX'} — ${draft.interest || 'General'}`,
-  );
-  const body = encodeURIComponent(
-    [
-      `Business: ${draft.business || 'HYCOTEX Nigeria Limited'}`,
-      `Name: ${draft.name}`,
-      `Phone: ${draft.phone}`,
-      draft.company ? `Company: ${draft.company}` : '',
-      `Product / Service: ${draft.interest}`,
-      '',
-      draft.details,
-    ]
-      .filter(Boolean)
-      .join('\n'),
-  );
-  return `mailto:${to}?subject=${subject}&body=${body}`;
-}
-
 function buildWhatsAppHandoff(draft: EnquiryDraft): string {
   return whatsappLink(
     [
@@ -117,7 +93,7 @@ function handleEnquiryFlow(input: string, draft: EnquiryDraft): AssistantRespons
           `• **Interest:** ${updated.interest}`,
           `• **Requirements:** ${updated.details}`,
           '',
-          'Do you consent to us using these details to respond to your enquiry? Reply **Yes** to confirm and get your WhatsApp & Email handoff links.',
+          'Do you consent to us using these details to respond to your enquiry? Reply **Yes** to confirm and get the WhatsApp handoff link.',
         ]
           .filter(Boolean)
           .join('\n'),
@@ -141,7 +117,7 @@ function handleEnquiryFlow(input: string, draft: EnquiryDraft): AssistantRespons
         nextEnquiry: { ...EMPTY_ENQUIRY },
         actions: [
           { label: 'Send via WhatsApp', href: buildWhatsAppHandoff(draft), external: true },
-          { label: 'Send via Email', href: buildMailtoHandoff(draft), external: false },
+          { label: 'Open the enquiry form', href: '/contact', external: false },
         ],
       };
 
@@ -181,17 +157,20 @@ function localDemoRespond(
       content: `${assistantKnowledge.letania.description}\n\n${assistantKnowledge.letania.verifiedDetailsNote}`,
       isDemo: true,
       actions: [
-        { label: 'Email Owner Directly', href: `mailto:${assistantKnowledge.contact.ownerEmail}` },
         { label: 'WhatsApp Team', href: whatsappLink('Hello, I would like to enquire about Letania Nigeria Limited.'), external: true },
+        { label: 'Contact page', href: '/contact', external: false },
       ],
     };
   }
 
   if (q.includes('owner') || q.includes('hygenius') || q.includes('anyanwu') || q.includes('who owns')) {
     return {
-      content: `Both **HYCOTEX Nigeria Limited** and **Letania Nigeria Limited** are owned by **${assistantKnowledge.owner.name}**, operating from the same premises in Port Harcourt.\n\nYou can reach him directly at **${assistantKnowledge.owner.email}**.`,
+      content: `Both **HYCOTEX Nigeria Limited** and **Letania Nigeria Limited** are owned by **${assistantKnowledge.owner.name}**, operating from the same premises in Port Harcourt.\n\nYou can reach the team directly by telephone or WhatsApp, or submit an enquiry here on the website.`,
       isDemo: true,
-      actions: [{ label: 'Email Owner', href: `mailto:${assistantKnowledge.owner.email}` }],
+      actions: [
+        { label: 'WhatsApp Team', href: whatsappLink('Hello HYCOTEX team, I have an enquiry.'), external: true },
+        { label: 'Contact page', href: '/contact', external: false },
+      ],
     };
   }
 
@@ -280,15 +259,15 @@ function localDemoRespond(
     return {
       content: [
         'Here are our verified contact channels:',
-        `• **HYCOTEX Email:** ${assistantKnowledge.contact.generalEmail}`,
-        `• **Owner Email:** ${assistantKnowledge.contact.ownerEmail}`,
         `• **Telephone / WhatsApp:** ${assistantKnowledge.contact.phoneDisplay}`,
         `• **Shared Location (HYCOTEX & Letania):** ${assistantKnowledge.contact.address}`,
+        '',
+        'You can also submit an enquiry directly on this website; it is saved in the HYCOTEX system and you receive a reference on screen.',
       ].join('\n'),
       isDemo: true,
       actions: [
         { label: 'WhatsApp Team', href: whatsappLink('Hello HYCOTEX team, I have an enquiry.'), external: true },
-        { label: 'Email HYCOTEX', href: `mailto:${assistantKnowledge.contact.generalEmail}` },
+        { label: 'Contact page', href: '/contact', external: false },
       ],
     };
   }
@@ -325,7 +304,7 @@ function localDemoRespond(
     isDemo: true,
     actions: [
       { label: 'WhatsApp Team', href: whatsappLink('Hello HYCOTEX team, I have an enquiry.'), external: true },
-      { label: 'Email HYCOTEX', href: `mailto:${assistantKnowledge.contact.generalEmail}` },
+      { label: 'Contact page', href: '/contact', external: false },
     ],
   };
 }

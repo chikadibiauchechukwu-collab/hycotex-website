@@ -15,7 +15,7 @@ Built with React 18, TypeScript, Vite, Tailwind CSS, Framer Motion, Three.js / R
   - mobile menu opens and closes with Escape;
   - hero and explorer WebGL render, the explosion animates, and the component index opens with all 15 parts;
   - the scroll story renders its 3D canvas on mobile and its readable static sequence under reduced motion;
-  - enquiry validation blocks empty submissions, the WhatsApp handoff reports exactly what happened, and a configured endpoint shows failure on HTTP 500 and success only on HTTP 200;
+  - enquiry validation blocks empty submissions, a saved enquiry returns a reference on screen, and the optional WhatsApp copy reports exactly what happened;
   - sitemap/robots generation was tested with a temporary `VITE_SITE_URL` and then rebuilt clean.
 
 **Not verified here**
@@ -82,54 +82,41 @@ Parts, exploded offsets and story keyframes live in `src/components/pump/pumpDat
 
 ## Enquiry system
 
-`src/components/forms/EnquiryForm.tsx` is shared by `/contact` and `/quotation`; `/enquiry` handles the catalogue cart.
+`src/components/forms/EnquiryForm.tsx` is shared by `/contact` and `/quotation`; `/enquiry` handles the catalogue cart and `/advisor` handles equipment quotations.
 
 - Client-side validation for name, email, phone, interest, details and consent.
-- Every submission POSTs to `/api/enquiry` (`VITE_ENQUIRY_ENDPOINT` can override the path). The serverless function:
-  1. validates the enquiry;
-  2. saves it to Supabase **first** through the existing `submit_public_enquiry` RPC;
-  3. sends a notification to `ENQUIRY_TO_EMAIL` using Resend or Brevo;
-  4. records `notification_status`, `notification_error`, `notification_attempted_at` and `notification_sent_at` on the enquiry.
-- The customer's email is used as **Reply-To**; it is never the authenticated sender.
-- If email delivery fails, the enquiry remains in Supabase and the UI truthfully says it was saved but the notification failed. The Admin Dashboard shows the status and provider error.
-- `mailto:` links and WhatsApp handoffs remain available as separate direct options.
-- If the serverless endpoint is not running (e.g. plain `vite dev`), the frontend falls back to the Supabase RPC so the enquiry is still saved, and reports that email notification was not sent.
+- Every submission is saved **directly to Supabase** through the restricted `submit_public_enquiry` RPC. It never posts to a serverless endpoint and never opens an email client.
+- The confirmation screen shows a reference derived from the saved record, with a copy button. The customer can optionally send the same enquiry to the team on WhatsApp; that is the only handoff and it opens only when chosen.
+- No email notification is sent. The team sees each enquiry in the Admin Dashboard (`/admin/enquiries`), where status and WhatsApp follow-up are recorded.
+- If Supabase is not configured or the RPC fails, the form reports the failure truthfully and offers the direct WhatsApp fallback. It does not claim the enquiry was saved.
 
-Server-side environment variables (never `VITE_`): see `.env.example`:
+Required browser environment variables only (see `.env.example`):
 
 ```text
-SUPABASE_URL
-SUPABASE_SERVICE_ROLE_KEY
-ENQUIRY_TO_EMAIL=hycotexnigerialimited2017@gmail.com
-ENQUIRY_FROM_EMAIL="HYCOTEX Website <verified-sender>"
-RESEND_API_KEY          # or
-BREVO_API_KEY
+VITE_SUPABASE_URL
+VITE_SUPABASE_PUBLISHABLE_KEY   # or VITE_SUPABASE_ANON_KEY
 ```
 
-Payload contract:
+No service-role key, email provider or notification service is required.
+
+Payload saved for each enquiry:
 
 ```json
-POST /api/enquiry
-Content-Type: application/json
-
 {
   "name": "…",
   "company": "…",        // optional
   "email": "…",
   "phone": "…",
-  "state": "…",
   "deliveryLocation": "…",
   "interest": "…",
   "details": "…",
   "items": [{ "name": "…", "categoryName": "…", "quantity": 1 }],
-  "preferredContact": "Email",
-  "source": "contact-page" | "quotation-page" | "product-enquiry"
+  "preferredContact": "WhatsApp",
+  "source": "contact-page" | "quotation-page" | "product-enquiry" | "equipment-advisor"
 }
 ```
 
-The response is `{ saved: true, id, emailStatus }` only after the database insert succeeds. `emailStatus` is `sent`, `failed` or `not_configured`. Provider error details are stored on the enquiry and shown in the admin dashboard; secrets are never returned to the browser.
-
-Apply `supabase/migrations/006_enquiry_notifications_and_role_guard.sql` before using the admin notification badges.
+Migration 007 provides the stored reference, WhatsApp follow-up tracking and database-level duplicate/rate limiting. It is applied to the live project.
 
 ## SEO
 
@@ -168,7 +155,7 @@ These are deliberate product decisions, not unfinished copy:
 - Machinery entries are **sourcing profiles**: equipment families HYCOTEX sources and supports. They do not imply stock, brand, model, capacity, price or lead time.
 - Category illustrations are technical line drawings labelled **illustrative**.
 - The About page states that history, registrations, certifications and the representative's full profile are published only once supplied and verified.
-- Company email is `hycotexnigerialimited2017@gmail.com` (overridable with `VITE_COMPANY_EMAIL`). Telephone and WhatsApp remain the verified channels.
+- The public contact channels are telephone and WhatsApp. The company email remains an internal record only; it is not displayed and no mailto link is offered. Enquiries are submitted inside the website and saved to Supabase.
 - Business hours and delivery terms are not promised until confirmed.
 
 ## Assets
@@ -194,7 +181,7 @@ src/
 │  ├─ forms/EnquiryForm.tsx             validated, non-faking enquiry form
 │  └─ pump/                             procedural 3D assembly + experiences
 ├─ data/equipment.ts                    sourcing profiles (no stock claims)
-├─ lib/enquiry.ts                       endpoint submission contract
+├─ lib/enquiry.ts                       enquiry payload types
 ├─ hooks/useDocumentTitle.ts            per-page metadata + canonical
 └─ pages/                               Home, About, Services, Products, ProductDetail,
                                         Projects, Quotation, Contact, Privacy, Terms, NotFound
@@ -207,7 +194,7 @@ src/
 3. Scroll disassembly scrubs smoothly, **Skip sequence** works, and reduced-motion shows the static sequence.
 4. Explorer: rotate, zoom, assembled/exploded, slider, reset, all 15 components selectable by click and index.
 5. Soundtrack: silent on load; play/pause, mute and volume work; playback continues across navigation.
-6. Enquiry form: validation messages, WhatsApp handoff message, and (if configured) real success/failure responses.
+6. Enquiry form: validation messages, in-site save with an on-screen reference, copy button, and the optional WhatsApp copy.
 7. Header transparent over hero, dark glass after scroll; mobile menu traps nothing and closes on navigation/Escape.
 8. Footer, legal links, 404, canonical URLs and sitemap output (when `VITE_SITE_URL` is set).
 9. Lighthouse/performance on a mid-range phone; confirm the Three.js chunk is lazy-loaded and only one 3D context runs at a time.

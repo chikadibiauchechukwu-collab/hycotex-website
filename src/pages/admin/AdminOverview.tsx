@@ -115,14 +115,7 @@ export default function AdminOverview() {
                         dateStyle: 'medium',
                         timeStyle: 'short',
                       })}
-                      {' · '}
-                      {enq.notification_status === 'sent'
-                        ? 'Notification email sent'
-                        : enq.notification_status === 'failed'
-                          ? 'Notification email failed'
-                          : enq.notification_status === 'not_configured'
-                            ? 'Email notification not configured'
-                            : 'Notification pending'}
+                      {' · Saved in the enquiry system'}
                     </p>
                   </div>
                   <span className="rounded-sm border border-teal-400/30 bg-teal-500/15 px-2 py-0.5 font-mono text-[0.55rem] uppercase text-teal-300">

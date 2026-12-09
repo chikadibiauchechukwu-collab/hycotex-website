@@ -782,8 +782,8 @@ export default function Home() {
                 })}
               </div>
               <p className="mt-3 text-[0.65rem] leading-relaxed text-charcoal-400">
-                Email {siteConfig.contact.email} (HYCOTEX) or {siteConfig.contact.ownerEmail} (Owner), or reach us
-                directly by telephone and WhatsApp.
+                Reach us directly by telephone or WhatsApp. Every enquiry submitted through this site is saved in the
+                HYCOTEX system with a reference; no email is required.
               </p>
             </Reveal>
           </div>
