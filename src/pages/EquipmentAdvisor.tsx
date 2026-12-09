@@ -225,6 +225,10 @@ export default function EquipmentAdvisor() {
       return;
     }
 
+    // Open the WhatsApp tab inside the click handler so browsers do not treat
+    // it as a blocked popup after the save request completes.
+    const popup = window.open('', '_blank');
+
     setQuoteSubmitting(true);
     const result = await submitEnquiryToHycotex({
       name: quoteName.trim(),
@@ -240,6 +244,7 @@ export default function EquipmentAdvisor() {
     });
 
     if (!result.saved) {
+      popup?.close();
       lastSubmitRef.current = 0;
       setQuoteError(result.error || 'The enquiry could not be saved. Please try again or message us on WhatsApp.');
       setQuoteSubmitting(false);
@@ -265,6 +270,7 @@ export default function EquipmentAdvisor() {
     setQuoteResult(result);
     setSavedWhatsAppHref(href);
     setQuoteSubmitting(false);
+    if (popup) popup.location.href = href;
   };
 
   const directWhatsAppHref = whatsappLink(buildQuotationText());
@@ -739,7 +745,8 @@ export default function EquipmentAdvisor() {
                     <p className="font-display text-lg font-bold text-white">Your request has been received.</p>
                     <p className="mt-1 text-sm leading-relaxed text-charcoal-300">
                       The HYCOTEX team can see your saved request and will respond using the contact details you
-                      provided. Keep your reference for follow-up.
+                      provided. WhatsApp has opened in a new tab with this request; press Send there to deliver a
+                      copy. Keep your reference for follow-up.
                     </p>
                     <EnquiryReference reference={quoteResult.reference || ''} tone="dark" />
                     <div className="mt-4 flex flex-wrap gap-3">
@@ -749,7 +756,7 @@ export default function EquipmentAdvisor() {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 rounded-sm bg-teal-500 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-teal-400"
                       >
-                        <MessageCircle className="h-4 w-4" /> Send a copy on WhatsApp
+                        <MessageCircle className="h-4 w-4" /> Open WhatsApp again
                       </a>
                       <button
                         type="button"
@@ -859,8 +866,8 @@ export default function EquipmentAdvisor() {
                 </div>
 
                 <p className="mt-3 text-xs leading-relaxed text-charcoal-400">
-                  Submitting saves your request to the HYCOTEX enquiry system and shows your reference on screen. No
-                  email is required. After submitting you can optionally send a copy on WhatsApp. You can also{' '}
+                  Submitting saves your request to the HYCOTEX enquiry system, shows your reference on screen, and
+                  opens WhatsApp so you can send a copy. No email is required. You can also{' '}
                   <a
                     href={directWhatsAppHref}
                     target="_blank"

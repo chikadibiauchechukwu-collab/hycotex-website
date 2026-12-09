@@ -202,6 +202,11 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
       ? cartItems.map((i) => `${i.name} (x${i.quantity})`).join(', ')
       : form.interest.trim();
 
+    // Open the WhatsApp tab inside the click handler so the browser does not
+    // block it once the asynchronous save completes. It is navigated only after
+    // Supabase confirms the enquiry was stored.
+    const popup = window.open('', '_blank');
+
     setStatus('sending');
     setErrorText('');
     const result = await submitEnquiryToHycotex({
@@ -241,7 +246,9 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
       setSubmittedReference(reference || null);
       setSavedWhatsAppHref(href);
       setForm((f) => ({ ...f, details: '', consent: false }));
+      if (popup) popup.location.href = href;
     } else {
+      popup?.close();
       lastSubmitRef.current = 0;
       setStatus('error');
       setErrorText(result.error || 'The enquiry could not be saved. Please try again or message us on WhatsApp.');
@@ -284,14 +291,14 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
         <div className="mt-5 rounded-sm border border-charcoal-200 bg-white p-4 text-xs leading-relaxed text-charcoal-600">
           <p className="font-semibold text-graphite-950">What happens next</p>
           <p className="mt-1">
-            Keep your reference for follow-up. You can also send a copy of this enquiry to the team on WhatsApp; it is
-            optional and opens in a separate tab only when you choose it.
+            Keep your reference for follow-up. WhatsApp has opened in a new tab with this enquiry; press Send there
+            to deliver a copy to the team. If it did not open, use the button below.
           </p>
         </div>
 
         <div className="mt-6 flex flex-wrap gap-3">
           <Button href={savedWhatsAppHref || whatsappLink(lastMessage)} variant="primary">
-            <MessageCircle className="h-4 w-4" aria-hidden="true" /> Send a copy on WhatsApp
+            <MessageCircle className="h-4 w-4" aria-hidden="true" /> Open WhatsApp again
           </Button>
           {cartItems.length > 0 && (
             <Button onClick={clearCart} variant="outline">
@@ -607,9 +614,9 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
           )}
         </Button>
         <p className="max-w-xs text-[0.68rem] leading-relaxed text-charcoal-600">
-          Submitting saves your enquiry to our secure system and gives you a reference. No email is required and
-          nothing leaves this page. After submitting, you can optionally send a copy to the team on WhatsApp. Final
-          pricing and availability are confirmed before order acceptance.
+          Submitting saves your enquiry to our secure system, gives you a reference, and opens WhatsApp so you can
+          send a copy to the team. No email is required. Final pricing and availability are confirmed before order
+          acceptance.
         </p>
       </div>
 

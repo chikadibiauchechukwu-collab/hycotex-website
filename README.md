@@ -15,7 +15,7 @@ Built with React 18, TypeScript, Vite, Tailwind CSS, Framer Motion, Three.js / R
   - mobile menu opens and closes with Escape;
   - hero and explorer WebGL render, the explosion animates, and the component index opens with all 15 parts;
   - the scroll story renders its 3D canvas on mobile and its readable static sequence under reduced motion;
-  - enquiry validation blocks empty submissions, a saved enquiry returns a reference on screen, and the optional WhatsApp copy reports exactly what happened;
+  - enquiry validation blocks empty submissions, a saved enquiry returns a reference on screen, and WhatsApp opens with the same enquiry ready to send;
   - sitemap/robots generation was tested with a temporary `VITE_SITE_URL` and then rebuilt clean.
 
 **Not verified here**
@@ -86,7 +86,7 @@ Parts, exploded offsets and story keyframes live in `src/components/pump/pumpDat
 
 - Client-side validation for name, email, phone, interest, details and consent.
 - Every submission is saved **directly to Supabase** through the restricted `submit_public_enquiry` RPC. It never posts to a serverless endpoint and never opens an email client.
-- The confirmation screen shows a reference derived from the saved record, with a copy button. The customer can optionally send the same enquiry to the team on WhatsApp; that is the only handoff and it opens only when chosen.
+- The confirmation screen shows a reference derived from the saved record, with a copy button. WhatsApp then opens automatically with the same enquiry and reference pre-written; the customer presses Send there to deliver the copy. Nothing is sent to WhatsApp until that Send.
 - No email notification is sent. The team sees each enquiry in the Admin Dashboard (`/admin/enquiries`), where status and WhatsApp follow-up are recorded.
 - If Supabase is not configured or the RPC fails, the form reports the failure truthfully and offers the direct WhatsApp fallback. It does not claim the enquiry was saved.
 
@@ -194,7 +194,7 @@ src/
 3. Scroll disassembly scrubs smoothly, **Skip sequence** works, and reduced-motion shows the static sequence.
 4. Explorer: rotate, zoom, assembled/exploded, slider, reset, all 15 components selectable by click and index.
 5. Soundtrack: silent on load; play/pause, mute and volume work; playback continues across navigation.
-6. Enquiry form: validation messages, in-site save with an on-screen reference, copy button, and the optional WhatsApp copy.
+6. Enquiry form: validation messages, in-site save with an on-screen reference and copy button, and WhatsApp opening with the enquiry ready to send.
 7. Header transparent over hero, dark glass after scroll; mobile menu traps nothing and closes on navigation/Escape.
 8. Footer, legal links, 404, canonical URLs and sitemap output (when `VITE_SITE_URL` is set).
 9. Lighthouse/performance on a mid-range phone; confirm the Three.js chunk is lazy-loaded and only one 3D context runs at a time.

@@ -231,6 +231,10 @@ export default function Enquiry() {
       return;
     }
 
+    // Open the WhatsApp tab inside the click handler so browsers do not treat
+    // it as a blocked popup after the save request completes.
+    const popup = window.open('', '_blank');
+
     setIsOpeningChannel(true);
     setSubmitError('');
 
@@ -266,6 +270,7 @@ export default function Enquiry() {
     });
 
     if (!result.saved) {
+      popup?.close();
       lastSubmitRef.current = 0;
       setSubmitError(result.error || 'The enquiry could not be saved. Please try again.');
       setIsOpeningChannel(false);
@@ -291,6 +296,7 @@ export default function Enquiry() {
     });
     setSavedWhatsAppHref(savedWhatsApp);
     setIsOpeningChannel(false);
+    if (popup) popup.location.href = savedWhatsApp;
   };
 
   return (
@@ -337,8 +343,9 @@ export default function Enquiry() {
                     Your enquiry has been received.
                   </h2>
                   <p className="mt-2 text-sm leading-relaxed text-charcoal-300">
-                    Your details are saved in the HYCOTEX enquiry system and the technical team can see them. They will
-                    respond using your preferred contact method. Keep your reference for any follow-up.
+                    Your details are saved in the HYCOTEX enquiry system and the technical team can see them. They
+                    will respond using your preferred contact method. WhatsApp has opened in a new tab with this
+                    enquiry; press Send there to deliver a copy. Keep your reference for any follow-up.
                   </p>
 
                   <EnquiryReference reference={submittedResult.reference || ''} tone="dark" />
@@ -374,7 +381,7 @@ export default function Enquiry() {
 
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button href={savedWhatsAppHref || whatsappHref} variant="primary" size="lg">
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" /> Send a copy on WhatsApp
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" /> Open WhatsApp again
                 </Button>
                 <Button to="/products" variant="outlineLight" size="lg">
                   Return to catalogue
@@ -624,8 +631,8 @@ export default function Enquiry() {
                     </Button>
                     <p className="mt-3 text-xs leading-relaxed text-charcoal-400">
                       Submitting saves your complete equipment list and contact details to the HYCOTEX enquiry
-                      system and shows your reference on screen. No email is required and no payment is taken
-                      online. After submitting, you can optionally send a copy on WhatsApp.
+                      system, shows your reference on screen, and opens WhatsApp so you can send a copy. No email is
+                      required and no payment is taken online.
                     </p>
                   </div>
                 </form>

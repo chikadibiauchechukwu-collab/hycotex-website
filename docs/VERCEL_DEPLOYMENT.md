@@ -59,8 +59,8 @@ service-role key requirement, no notification email and no mailto handoff.
 
 - The customer sees a `HYC-ENQ-...` reference on screen and can copy it.
 - The team sees the enquiry in the admin dashboard.
-- An optional WhatsApp copy is the only handoff, and it opens only when the
-  customer chooses it.
+- WhatsApp then opens automatically with the enquiry and reference ready to send.
+  Nothing is sent until the customer presses Send in WhatsApp.
 
 ## Deployment steps
 
@@ -73,7 +73,7 @@ service-role key requirement, no notification email and no mailto handoff.
 6. Submit one real test enquiry from the live site and confirm:
    - the success screen shows a `HYC-ENQ-...` reference;
    - the row appears in Supabase `enquiries` and `enquiry_items`;
-   - the optional WhatsApp copy opens with the reference and details;
+   - WhatsApp opens with the enquiry and reference ready to send;
    - the admin dashboard shows the enquiry, reference and follow-up status.
 7. Delete the test enquiry through the admin dashboard or the scoped cleanup
    query. Do not run broad deletes against production.

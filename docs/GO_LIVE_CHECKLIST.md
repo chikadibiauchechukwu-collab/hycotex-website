@@ -20,8 +20,8 @@ notification provider is required.
   publishable Supabase key.
 - The customer sees a `HYC-ENQ-...` reference with a copy button.
 - The team sees the enquiry in `/admin/enquiries`.
-- An optional WhatsApp copy is the only handoff. It opens only when the customer
-  chooses it.
+- WhatsApp then opens automatically with the enquiry and reference ready to
+  send. Nothing is sent until the customer presses Send in WhatsApp.
 - No service-role key, email provider or serverless enquiry function is needed.
 
 ## 1. Confirm the browser environment
@@ -59,7 +59,7 @@ From the live site, submit an enquiry with clearly test-labelled details.
 
 - the success screen shows a `HYC-ENQ-...` reference;
 - the row appears in Supabase `enquiries` and `enquiry_items`;
-- the optional WhatsApp copy opens with the reference and details;
+- WhatsApp opens with the enquiry and reference ready to send;
 - `/admin/enquiries` shows the enquiry with its reference;
 - no email window or mailto link appears anywhere in the flow.
 

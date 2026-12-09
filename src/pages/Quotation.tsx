@@ -97,8 +97,8 @@ export default function Quotation() {
                   reference on screen. The team sees it in the admin dashboard; no email is sent or required.
                 </p>
                 <p className="mt-3 text-[0.68rem] leading-relaxed text-charcoal-400">
-                  After submitting, you can optionally send a copy on WhatsApp. Nothing is sent through WhatsApp until
-                  you press Send there.
+                  WhatsApp also opens with the enquiry ready to send. Nothing is sent through WhatsApp until you press
+                  Send there.
                 </p>
                 <Button to="/contact" variant="outlineLight" className="mt-5">
                   Contact details
