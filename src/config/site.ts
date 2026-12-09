@@ -14,6 +14,25 @@ const ownerEmail =
   (import.meta.env.VITE_OWNER_EMAIL as string | undefined)?.trim() ||
   'hycotexnigerialimited2017@gmail.com';
 
+function envFlag(value: unknown): boolean {
+  return (
+    typeof value === 'string' &&
+    ['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase())
+  );
+}
+
+/**
+ * Public email contact switch.
+ *
+ * HYCOTEX has not confirmed a monitored mailbox or a working delivery route,
+ * so email contact is hidden across the site. The addresses stay configured
+ * above for internal records and customer follow-up. After verifying a real,
+ * monitored mailbox, set VITE_PUBLIC_EMAIL_ENABLED=true to bring the email
+ * links back in the footer, contact page and owner profile — no code changes
+ * needed. See docs/EMAIL_RESTORE.md.
+ */
+const publicEmailEnabled = envFlag(import.meta.env.VITE_PUBLIC_EMAIL_ENABLED);
+
 export const siteConfig = {
   name: 'HYCOTEX NIGERIA LIMITED',
   shortName: 'HYCOTEX',
@@ -52,6 +71,15 @@ export const siteConfig = {
      */
     email: envEmail,
     ownerEmail,
+  },
+
+  /**
+   * Controls the optional public email channel. Off by default; see
+   * VITE_PUBLIC_EMAIL_ENABLED and docs/EMAIL_RESTORE.md.
+   */
+  publicEmail: {
+    enabled: publicEmailEnabled,
+    address: envEmail,
   },
 
   addresses: {

@@ -65,7 +65,7 @@ const sections: PrivacySection[] = [
   },
   {
     title: 'Contact',
-    body: `Questions about this policy or your information can be sent to HYCOTEX NIGERIA LIMITED at ${siteConfig.addresses.business.lines.join(', ')}. Telephone: ${siteConfig.contact.phoneDisplay}. WhatsApp: ${siteConfig.contact.whatsappDisplay}. You can also use the enquiry form on the Contact page.`,
+    body: `Questions about this policy or your information can be sent to HYCOTEX NIGERIA LIMITED at ${siteConfig.addresses.business.lines.join(', ')}. Telephone: ${siteConfig.contact.phoneDisplay}. WhatsApp: ${siteConfig.contact.whatsappDisplay}.${siteConfig.publicEmail.enabled ? ` Email: ${siteConfig.publicEmail.address}.` : ''} You can also use the enquiry form on the Contact page.`,
   },
 ];
 

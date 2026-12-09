@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Clock3, ExternalLink, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Clock3, ExternalLink, Mail, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { PageHero } from '@/components/ui/PageHero';
 import { Button } from '@/components/ui/Button';
@@ -93,6 +93,24 @@ export default function Contact() {
                   <ExternalLink className="h-4 w-4 text-charcoal-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
                 </a>
               </Reveal>
+
+              {siteConfig.publicEmail.enabled && (
+                <Reveal delay={0.08}>
+                  <a
+                    href={`mailto:${siteConfig.publicEmail.address}`}
+                    className="group flex items-center gap-4 rounded-sm border border-charcoal-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-teal-500/50 hover:shadow-lift"
+                  >
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-graphite-950 text-teal-300">
+                      <Mail className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="flex-1">
+                      <span className="block font-mono text-[0.55rem] uppercase tracking-[0.18em] text-charcoal-600">Email</span>
+                      <span className="mt-1 block break-all font-display text-sm font-bold text-graphite-950">{siteConfig.publicEmail.address}</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-charcoal-500 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                  </a>
+                </Reveal>
+              )}
             </div>
 
             <Reveal delay={0.12}>

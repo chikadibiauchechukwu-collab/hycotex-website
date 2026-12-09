@@ -214,7 +214,7 @@ These are deliberate product decisions, not unfinished copy:
 - Machinery entries are **sourcing profiles**: equipment families HYCOTEX sources and supports. They do not imply stock, brand, model, capacity, price or lead time.
 - Category illustrations are technical line drawings labelled **illustrative**.
 - The About page states that history, registrations, certifications and the representative's full profile are published only once supplied and verified.
-- The public contact channels are telephone and WhatsApp. The company email remains an internal record only; it is not displayed and no mailto link is offered. Enquiries are submitted inside the website and saved to Supabase.
+- The public contact channels are telephone and WhatsApp. The company email remains an internal record only; it is not displayed and no mailto link is offered. Enquiries are submitted inside the website and saved to Supabase. To restore public email later, verify a monitored mailbox and set `VITE_PUBLIC_EMAIL_ENABLED=true` (see `docs/EMAIL_RESTORE.md`).
 - Business hours and delivery terms are not promised until confirmed.
 
 ## Assets

@@ -1,4 +1,4 @@
-import { MessageCircle, Phone } from 'lucide-react';
+import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Reveal } from '@/components/ui/Reveal';
 import { siteConfig } from '@/config/site';
@@ -78,6 +78,15 @@ export function OwnerProfileSection() {
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
                     WhatsApp the team
                   </a>
+                  {siteConfig.publicEmail.enabled && (
+                    <a
+                      href={`mailto:${siteConfig.publicEmail.address}`}
+                      className="inline-flex items-center gap-2 break-all text-sm font-medium text-teal-400 transition-colors hover:text-teal-300"
+                    >
+                      <Mail className="h-4 w-4" aria-hidden="true" />
+                      {siteConfig.publicEmail.address}
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
