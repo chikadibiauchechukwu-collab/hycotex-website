@@ -95,16 +95,19 @@ Requires `WHATSAPP_CLOUD_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`.
 
 **Provider B — CallMeBot into your NORMAL WhatsApp (no Meta; testing / low volume)**
 
-Requires `CALLMEBOT_API_KEY`. On your phone, add CallMeBot's WhatsApp number to
-contacts and send it `I allow callmebot to send me messages`. It replies with
-your API key. Set `WHATSAPP_PROVIDER=callmebot`, or leave it blank — CallMeBot
-is auto-selected when `CALLMEBOT_API_KEY` is set and no Meta credentials are.
+Requires `CALLMEBOT_API_KEY`. On your phone, add CallMeBot's WhatsApp number
+**+34 644 94 58 67** to contacts and send it
+`I allow callmebot to send me messages`. It replies with your API key. Set
+`WHATSAPP_PROVIDER=callmebot`, or leave it blank — CallMeBot is auto-selected
+when `CALLMEBOT_API_KEY` is set and no Meta credentials are. Lost your key?
+Send the bot `Recover APIKey`.
 
 - Sends a plain-text message; no template or 24-hour window.
-- Free third-party relay, **not** an official business API; it rate-limits.
-  Use Meta for production. CallMeBot's own terms apply.
+- Free third-party relay, **not** an official business API; it rate-limits;
+  CallMeBot's **free API is stated as for personal use** — check its terms or a
+  paid relay (e.g. its TextMeBot recommendation) for commercial production.
 - `WHATSAPP_TO_NUMBER` (default `2348033387738`) must match the verified number
-  registered with CallMeBot.
+  registered with CallMeBot; CallMeBot can only send to *your own* number.
 
 **Auto-selection when `WHATSAPP_PROVIDER` is blank:** Meta if Meta credentials
 are set, else CallMeBot if `CALLMEBOT_API_KEY` is set, else the in-site +

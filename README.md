@@ -125,14 +125,17 @@ WHATSAPP_API_VERSION       Graph API version (default v22.0)
 CALLMEBOT_API_KEY           API key from CallMeBot
 ```
 
-CallMeBot setup: add CallMeBot's WhatsApp number to your contacts and send it
+CallMeBot setup (from CallMeBot's published instructions): add CallMeBot's
+WhatsApp number **+34 644 94 58 67** to your contacts and send it
 `I allow callmebot to send me messages`. It replies with your API key. Paste it
 in `CALLMEBOT_API_KEY`. Set `WHATSAPP_PROVIDER=callmebot`, or leave it blank —
 CallMeBot is used automatically when `CALLMEBOT_API_KEY` is set and no Meta
 credentials are. With `WHATSAPP_TO_NUMBER` defaulting to `2348033387738`, your
-normal WhatsApp receives a message per enquiry. CallMeBot is a free third-party
-relay, not an official business API, and it rate-limits; use Meta for
-production. Its own terms apply.
+normal WhatsApp receives a message per enquiry. Lost your key? Send the bot
+`Recover APIKey`. CallMeBot is a free third-party relay, not an official
+business API, and it rate-limits; **its free API is stated as for personal
+use** — use Meta (or a paid relay) for commercial production. Its own terms
+apply.
 
 Provider auto-selection order when `WHATSAPP_PROVIDER` is blank: Meta if
 `WHATSAPP_CLOUD_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` are set, else CallMeBot if

@@ -225,7 +225,24 @@ export default async function handler(
         method: 'GET',
       });
       const responseText = (await upstream.text().catch(() => '')).slice(0, 300);
-      const providerRejected = responseText.toUpperCase().includes('ERROR');
+      // CallMeBot can return "ERROR:", provider error pages, or API-key /
+      // phone problems with a 2xx status. Only claim success when no known
+      // failure marker is present in the plain-text body.
+      const plainBody = responseText.replace(/<[^>]*>/g, ' ').toUpperCase();
+      const rejectedMarkers = [
+        'ERROR:',
+        'ERROR -',
+        'ERROR!',
+        'APIKEY IS INVALID',
+        'APIKEY CAN NOT BE EMPTY',
+        'APIKEY CANNOT BE EMPTY',
+        'INVALID FORMAT',
+        'FORMAT IS INCORRECT',
+        'PHONE NUMBER FORMAT',
+        'NOT ACTIVATED',
+        'DISABLED',
+      ];
+      const providerRejected = rejectedMarkers.some((marker) => plainBody.includes(marker));
       if (!upstream.ok || providerRejected) {
         return res.status(502).json({
           sent: false,
