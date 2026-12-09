@@ -85,9 +85,10 @@ Parts, exploded offsets and story keyframes live in `src/components/pump/pumpDat
 `src/components/forms/EnquiryForm.tsx` is shared by `/contact` and `/quotation`; `/enquiry` handles the catalogue cart and `/advisor` handles equipment quotations.
 
 - Client-side validation for name, email, phone, interest, details and consent.
-- Every submission is saved **directly to Supabase** through the restricted `submit_public_enquiry` RPC. It never posts to a serverless endpoint and never opens an email client.
+- Every submission is saved **directly to Supabase** through the restricted `submit_public_enquiry` RPC. It never opens an email client, and no email notification is sent.
 - The confirmation screen shows a reference derived from the saved record, with a copy button. WhatsApp then opens automatically with the same enquiry and reference pre-written; the customer presses Send there to deliver the copy. Nothing is sent to WhatsApp until that Send.
-- No email notification is sent. The team sees each enquiry in the Admin Dashboard (`/admin/enquiries`), where status and WhatsApp follow-up are recorded.
+- **Optional automatic WhatsApp alert.** After saving, the client also calls `/api/whatsapp-notify`, which sends the enquiry to the business WhatsApp number through the official WhatsApp Business Cloud API *only if* it is configured. Without it, the pre-filled WhatsApp flow above is the handoff. The confirmation screen states which actually happened; it never claims delivery that Meta did not accept.
+- The team sees every enquiry in the Admin Dashboard (`/admin/enquiries`), where status and WhatsApp follow-up are recorded.
 - If Supabase is not configured or the RPC fails, the form reports the failure truthfully and offers the direct WhatsApp fallback. It does not claim the enquiry was saved.
 
 Required browser environment variables only (see `.env.example`):
@@ -97,7 +98,35 @@ VITE_SUPABASE_URL
 VITE_SUPABASE_PUBLISHABLE_KEY   # or VITE_SUPABASE_ANON_KEY
 ```
 
-No service-role key, email provider or notification service is required.
+No service-role key or email provider is required. The only additional, optional server-side settings are the WhatsApp Cloud API ones below.
+
+### Automatic WhatsApp alert (optional)
+
+Server-only environment (Vercel → Project → Settings → Environment Variables; never `VITE_`):
+
+```text
+WHATSAPP_CLOUD_TOKEN        Permanent WhatsApp Cloud API access token
+WHATSAPP_PHONE_NUMBER_ID   Sender phone-number ID from Meta
+WHATSAPP_TO_NUMBER         Destination, digits only (default 2348033387738)
+WHATSAPP_TEMPLATE_NAME     Recommended: an approved utility template
+WHATSAPP_TEMPLATE_LANG     Template language (default en_US)
+WHATSAPP_API_VERSION       Graph API version (default v22.0)
+```
+
+Honest operational notes:
+
+- Free-form `text` messages are only delivered inside a 24-hour customer-service window. For alerts that always arrive, create an **approved utility template** named by `WHATSAPP_TEMPLATE_NAME` whose body is, for example:
+
+  ```
+  New HYCOTEX enquiry {{1}}.
+  Name: {{2}}
+  Phone: {{3}}
+  Summary: {{4}}
+  ```
+
+- Register a **dedicated sender number** for Cloud API rather than moving your normal HYCOTEX WhatsApp number; `WHATSAPP_TO_NUMBER` is the recipient, and it should consent to receive these alerts. (Your number receiving the alert does not itself need Cloud API.)
+- Meta charges per delivered message/template depending on current pricing and recipient country; check Meta's current rates. `api/whatsapp-notify.ts` rate-limits and de-duplicates repeated references as a safeguard.
+- The client only shows *"The team was also notified automatically on WhatsApp."* when Meta returns success; otherwise it says the alert did not go through and points the customer at the pre-filled WhatsApp tab. It never shows a fake success.
 
 Payload saved for each enquiry:
 

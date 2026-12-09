@@ -26,6 +26,8 @@ import type { EquipmentProfile } from '@/data/equipment';
 import { enquiryWhatsAppLink, whatsappLink } from '@/lib/whatsapp';
 import { submitEnquiryToHycotex } from '@/services/enquirySubmission';
 import type { EnquirySubmissionResult } from '@/services/enquirySubmission';
+import { notifyWhatsAppByServer } from '@/services/whatsappNotify';
+import type { WhatsAppNotifyStatus } from '@/services/whatsappNotify';
 import type { EnquiryItemPayload } from '@/types';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
@@ -89,6 +91,7 @@ export default function EquipmentAdvisor() {
   const [quoteError, setQuoteError] = useState('');
   const [quoteResult, setQuoteResult] = useState<EnquirySubmissionResult | null>(null);
   const [savedWhatsAppHref, setSavedWhatsAppHref] = useState('');
+  const [waNotify, setWaNotify] = useState<WhatsAppNotifyStatus | null>(null);
   const lastSubmitRef = useRef(0);
 
   const categories = useMemo(
@@ -229,6 +232,7 @@ export default function EquipmentAdvisor() {
     // it as a blocked popup after the save request completes.
     const popup = window.open('', '_blank');
 
+    setWaNotify(null);
     setQuoteSubmitting(true);
     const result = await submitEnquiryToHycotex({
       name: quoteName.trim(),
@@ -271,6 +275,17 @@ export default function EquipmentAdvisor() {
     setSavedWhatsAppHref(href);
     setQuoteSubmitting(false);
     if (popup) popup.location.href = href;
+
+    void notifyWhatsAppByServer({
+      reference,
+      name: quoteName,
+      phone: quotePhone,
+      email: quoteEmail,
+      location: quoteLocation,
+      interest: selectedNames || 'General equipment sourcing',
+      details: quoteDetails,
+      items: quotationItems.map((item) => `${item.name} (x${item.quantity})`),
+    }).then(setWaNotify);
   };
 
   const directWhatsAppHref = whatsappLink(buildQuotationText());
@@ -749,6 +764,16 @@ export default function EquipmentAdvisor() {
                       copy. Keep your reference for follow-up.
                     </p>
                     <EnquiryReference reference={quoteResult.reference || ''} tone="dark" />
+                    {waNotify === 'sent' && (
+                      <p className="mt-3 text-xs font-semibold text-teal-300">
+                        The team was also notified automatically on WhatsApp.
+                      </p>
+                    )}
+                    {waNotify === 'failed' && (
+                      <p className="mt-3 text-xs font-semibold text-red-300">
+                        The automatic WhatsApp alert did not go through; press Send in the WhatsApp tab to deliver it.
+                      </p>
+                    )}
                     <div className="mt-4 flex flex-wrap gap-3">
                       <a
                         href={savedWhatsAppHref || directWhatsAppHref}
@@ -764,6 +789,7 @@ export default function EquipmentAdvisor() {
                           setQuoteResult(null);
                           setSavedWhatsAppHref('');
                           setQuoteError('');
+                          setWaNotify(null);
                           lastSubmitRef.current = 0;
                         }}
                         className="px-2 font-mono text-[0.6rem] uppercase tracking-[0.14em] text-charcoal-400 transition-colors hover:text-white"

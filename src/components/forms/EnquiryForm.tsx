@@ -14,6 +14,8 @@ import { formatNaira } from '@/lib/format';
 import { enquiryWhatsAppLink, whatsappLink } from '@/lib/whatsapp';
 import type { EnquirySource } from '@/lib/enquiry';
 import { submitEnquiryToHycotex } from '@/services/enquirySubmission';
+import { notifyWhatsAppByServer } from '@/services/whatsappNotify';
+import type { WhatsAppNotifyStatus } from '@/services/whatsappNotify';
 import type { EnquiryCartItem, EnquiryItemPayload } from '@/types';
 
 interface Props {
@@ -118,6 +120,7 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
   const [lastMessage, setLastMessage] = useState('');
   const [submittedReference, setSubmittedReference] = useState<string | null>(null);
   const [savedWhatsAppHref, setSavedWhatsAppHref] = useState('');
+  const [waNotify, setWaNotify] = useState<WhatsAppNotifyStatus | null>(null);
   const lastSubmitRef = useRef(0);
 
   const options = useMemo(
@@ -207,6 +210,7 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
     // Supabase confirms the enquiry was stored.
     const popup = window.open('', '_blank');
 
+    setWaNotify(null);
     setStatus('sending');
     setErrorText('');
     const result = await submitEnquiryToHycotex({
@@ -247,6 +251,18 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
       setSavedWhatsAppHref(href);
       setForm((f) => ({ ...f, details: '', consent: false }));
       if (popup) popup.location.href = href;
+
+      void notifyWhatsAppByServer({
+        reference,
+        name: form.name,
+        phone: form.phone,
+        email: form.email,
+        company: form.company.trim() || undefined,
+        location: [form.deliveryLocation, form.state].filter(Boolean).join(', '),
+        interest: interestSummary,
+        details: form.details,
+        items: cartItems.map((item) => `${item.name} (x${item.quantity})`),
+      }).then(setWaNotify);
     } else {
       popup?.close();
       lastSubmitRef.current = 0;
@@ -273,6 +289,7 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
     setErrorText('');
     setSubmittedReference(null);
     setSavedWhatsAppHref('');
+    setWaNotify(null);
     lastSubmitRef.current = 0;
   };
 
@@ -294,6 +311,16 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
             Keep your reference for follow-up. WhatsApp has opened in a new tab with this enquiry; press Send there
             to deliver a copy to the team. If it did not open, use the button below.
           </p>
+          {waNotify === 'sent' && (
+            <p className="mt-1.5 font-medium text-teal-700">
+              The team was also notified automatically on WhatsApp.
+            </p>
+          )}
+          {waNotify === 'failed' && (
+            <p className="mt-1.5 font-medium text-red-700">
+              The automatic WhatsApp alert did not go through; press Send in the WhatsApp tab to deliver it.
+            </p>
+          )}
         </div>
 
         <div className="mt-6 flex flex-wrap gap-3">

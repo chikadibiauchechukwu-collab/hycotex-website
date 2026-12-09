@@ -30,6 +30,8 @@ import { formatNaira } from '@/lib/format';
 import { enquiryWhatsAppLink, whatsappLink } from '@/lib/whatsapp';
 import { submitEnquiryToHycotex } from '@/services/enquirySubmission';
 import type { EnquirySubmissionResult } from '@/services/enquirySubmission';
+import { notifyWhatsAppByServer } from '@/services/whatsappNotify';
+import type { WhatsAppNotifyStatus } from '@/services/whatsappNotify';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 type ContactMethod = 'WhatsApp' | 'Email' | 'Phone call';
@@ -117,6 +119,7 @@ export default function Enquiry() {
   const [submitError, setSubmitError] = useState('');
   const [isOpeningChannel, setIsOpeningChannel] = useState(false);
   const [savedWhatsAppHref, setSavedWhatsAppHref] = useState('');
+  const [waNotify, setWaNotify] = useState<WhatsAppNotifyStatus | null>(null);
   const lastSubmitRef = useRef(0);
 
   const catalogueMap = useMemo(() => {
@@ -237,6 +240,7 @@ export default function Enquiry() {
 
     setIsOpeningChannel(true);
     setSubmitError('');
+    setWaNotify(null);
 
     const result = await submitEnquiryToHycotex({
       name: draft.fullName.trim(),
@@ -297,6 +301,18 @@ export default function Enquiry() {
     setSavedWhatsAppHref(savedWhatsApp);
     setIsOpeningChannel(false);
     if (popup) popup.location.href = savedWhatsApp;
+
+    void notifyWhatsAppByServer({
+      reference,
+      name: draft.fullName,
+      phone: draft.phone,
+      email: draft.email,
+      company: draft.companyName.trim() || undefined,
+      location: draft.deliveryLocation,
+      interest: items.map((item) => `${item.name} (x${item.quantity})`).join(', ') || 'Equipment enquiry',
+      details: draft.additionalRequirements,
+      items: items.map((item) => `${item.name} (x${item.quantity})`),
+    }).then(setWaNotify);
   };
 
   return (
@@ -377,6 +393,16 @@ export default function Enquiry() {
                   and lead time for {draft.deliveryLocation || 'your location'}, and respond via{' '}
                   {draft.preferredContact}.
                 </p>
+                {waNotify === 'sent' && (
+                  <p className="mt-1.5 font-semibold text-teal-300">
+                    The team was also notified automatically on WhatsApp.
+                  </p>
+                )}
+                {waNotify === 'failed' && (
+                  <p className="mt-1.5 font-semibold text-red-300">
+                    The automatic WhatsApp alert did not go through; press Send in the WhatsApp tab to deliver it.
+                  </p>
+                )}
               </div>
 
               <div className="mt-6 flex flex-wrap gap-3">
@@ -393,6 +419,7 @@ export default function Enquiry() {
                     setSubmittedResult(null);
                     setSubmitError('');
                     setSavedWhatsAppHref('');
+                    setWaNotify(null);
                     lastSubmitRef.current = 0;
                   }}
                   className="px-3 py-2 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-charcoal-400 transition-colors hover:text-white"

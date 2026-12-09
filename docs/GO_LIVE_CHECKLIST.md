@@ -2,8 +2,10 @@
 
 The website is built around an **in-site enquiry system**: a visitor submits a
 form, the enquiry is saved directly to Supabase, and the confirmation screen
-shows a reference. No email is sent, no email client is opened, and no
-notification provider is required.
+shows a reference. No email is sent, no email client is opened, and no email
+notification provider is required. An optional WhatsApp Business Cloud API
+alert can also notify the team automatically; see
+`docs/VERCEL_DEPLOYMENT.md`.
 
 > **Status (2026-12-09):** migrations 006 and 007 are applied to project
 > `kiqhzjdvasaehwymzdmz` (`hycotex-business`) and verified. Migration 007
@@ -22,7 +24,11 @@ notification provider is required.
 - The team sees the enquiry in `/admin/enquiries`.
 - WhatsApp then opens automatically with the enquiry and reference ready to
   send. Nothing is sent until the customer presses Send in WhatsApp.
-- No service-role key, email provider or serverless enquiry function is needed.
+- Optionally, if `WHATSAPP_CLOUD_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` are
+  configured, `api/whatsapp-notify` also sends the team a WhatsApp alert; the
+  customer sees it claimed only when Meta returns success.
+- No service-role key or email provider is needed. No serverless enquiry
+  function is required; only the optional `api/whatsapp-notify` exists.
 
 ## 1. Confirm the browser environment
 

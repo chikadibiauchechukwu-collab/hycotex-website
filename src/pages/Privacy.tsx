@@ -21,7 +21,7 @@ const sections: PrivacySection[] = [
   },
   {
     title: 'How the form works',
-    body: 'When you submit an enquiry, the details you enter are saved directly in the HYCOTEX enquiry system so the team can respond and keep track of your request. You receive a reference on screen for the saved enquiry. No email is sent and no email app is opened by the submission. After saving, WhatsApp opens with the same enquiry so you can send a copy; nothing is sent until you press Send there.',
+    body: 'When you submit an enquiry, the details you enter are saved directly in the HYCOTEX enquiry system so the team can respond and keep track of your request. You receive a reference on screen for the saved enquiry. No email is sent and no email app is opened by the submission. After saving, WhatsApp opens with the same enquiry so you can send a copy; nothing is sent until you press Send there. If a WhatsApp Business notification has been configured on the server, a copy of the enquiry is also sent to the HYCOTEX team\'s WhatsApp number automatically.',
   },
   {
     title: 'How information is used',
@@ -29,7 +29,7 @@ const sections: PrivacySection[] = [
   },
   {
     title: 'Sharing',
-    body: 'Your enquiry may be seen by the HYCOTEX team members who need it to respond. The site uses service providers for hosting, database storage and staff authentication. Where WhatsApp is used, the message is also subject to WhatsApp\'s own privacy terms. We do not publish client details without permission.',
+    body: 'Your enquiry may be seen by the HYCOTEX team members who need it to respond. The site uses service providers for hosting, database storage and staff authentication. Where WhatsApp is used, the message is also subject to WhatsApp\'s own privacy terms; a WhatsApp Business notification, when configured, is processed by Meta to deliver it. We do not publish client details without permission.',
   },
   {
     title: 'Cookies and local storage',
@@ -61,7 +61,7 @@ const sections: PrivacySection[] = [
   },
   {
     title: 'Third-party services actually used',
-    body: 'The site currently uses Supabase for database storage and staff authentication, Vercel for hosting, and Google Fonts for the typefaces requested by the page. WhatsApp opens only after you submit an enquiry, and nothing is sent until you press Send there. No email provider, analytics service or advertising provider is connected. These providers may process standard technical data such as an IP address, browser information and the requested URL as part of delivering the site; their own privacy terms also apply.',
+    body: 'The site currently uses Supabase for database storage and staff authentication, Vercel for hosting and serverless functions, and Google Fonts for the typefaces requested by the page. The WhatsApp chat opens only after you submit an enquiry. If WhatsApp Business notification is configured on the server, your enquiry details are sent to Meta (WhatsApp) to deliver a copy to the team. No email provider, analytics service or advertising provider is connected. These providers may process standard technical data such as an IP address, browser information and the requested URL as part of delivering the site; their own privacy terms also apply.',
   },
   {
     title: 'Contact',

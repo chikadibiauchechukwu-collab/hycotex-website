@@ -73,5 +73,19 @@ if (checks.some((check) => !check.ok)) {
 
 console.log('Browser save path is configured.');
 console.log('No service-role key or email provider is required: enquiries stay in Supabase.');
+
+const whatsappConfigured = has('WHATSAPP_CLOUD_TOKEN') && has('WHATSAPP_PHONE_NUMBER_ID');
+console.log('');
+console.log('Automatic WhatsApp alert (optional, server-side):');
+console.log(`  ${whatsappConfigured ? 'OK     ' : 'OFF    '}  WHATSAPP_CLOUD_TOKEN + WHATSAPP_PHONE_NUMBER_ID`);
+console.log(
+  `  ${has('WHATSAPP_TEMPLATE_NAME') ? 'OK     ' : 'OFF    '}  WHATSAPP_TEMPLATE_NAME  [approved template; without it only in-24h-window text is delivered]`,
+);
+console.log(
+  whatsappConfigured
+    ? 'WhatsApp Business Cloud API is configured.'
+    : 'Falls back to opening pre-filled WhatsApp for the customer.',
+);
+
 console.log('Optional: VITE_SITE_URL for sitemap generation, VITE_AI_ENDPOINT, VITE_SEARCH_ENDPOINT.');
 process.exit(0);
