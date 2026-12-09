@@ -50,12 +50,14 @@ in a `VITE_*` variable.
 | Name | Purpose |
 | --- | --- |
 | `SERPER_API_KEY` | Enables `/api/search` supplier search. Server-only. |
-| `WHATSAPP_CLOUD_TOKEN` | Permanent WhatsApp Cloud API token. Server-only. |
-| `WHATSAPP_PHONE_NUMBER_ID` | Sender phone-number ID from Meta. Server-only. |
+| `WHATSAPP_PROVIDER` | Force `meta` or `callmebot`; blank = auto-detect. |
 | `WHATSAPP_TO_NUMBER` | Destination, digits only. Default `2348033387738`. |
-| `WHATSAPP_TEMPLATE_NAME` | Approved utility template. Recommended for reliable alerts. |
-| `WHATSAPP_TEMPLATE_LANG` | Template language. Default `en_US`. |
-| `WHATSAPP_API_VERSION` | Graph API version. Default `v22.0`. |
+| `WHATSAPP_CLOUD_TOKEN` | **Meta.** Permanent WhatsApp Cloud API token. Server-only. |
+| `WHATSAPP_PHONE_NUMBER_ID` | **Meta.** Sender phone-number ID. Server-only. |
+| `WHATSAPP_TEMPLATE_NAME` | **Meta.** Approved utility template. Recommended for reliable alerts. |
+| `WHATSAPP_TEMPLATE_LANG` | **Meta.** Template language. Default `en_US`. |
+| `WHATSAPP_API_VERSION` | **Meta.** Graph API version. Default `v22.0`. |
+| `CALLMEBOT_API_KEY` | **CallMeBot.** API key for relaying to your normal WhatsApp. Server-only. |
 
 ## In-site enquiry save
 
@@ -70,12 +72,15 @@ notification email and no mailto handoff. `/api/enquiry` does not exist.
 
 ### Automatic WhatsApp alert (optional)
 
-If `WHATSAPP_CLOUD_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` are set, the browser
-calls `/api/whatsapp-notify` after a successful save, and the server sends a
-WhatsApp message to `WHATSAPP_TO_NUMBER` through the official WhatsApp Business
-Cloud API. The confirmation screen shows *notified* only when Meta returns
-success; otherwise it shows *not sent* and relies on the pre-filled WhatsApp
-tab. Enquiry saving never depends on this step.
+If a provider is configured, the browser calls `/api/whatsapp-notify` after a
+successful save, and the server sends a WhatsApp message to `WHATSAPP_TO_NUMBER`.
+The confirmation screen shows *notified* only when the provider returns success;
+otherwise it shows *not sent* and relies on the pre-filled WhatsApp tab. Enquiry
+saving never depends on this step.
+
+**Provider A — Meta WhatsApp Business Cloud API (recommended for production)**
+
+Requires `WHATSAPP_CLOUD_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`.
 
 - Free-form `text` messages need a 24-hour customer-service window. Set
   `WHATSAPP_TEMPLATE_NAME` to an **approved utility template** for reliable
@@ -87,6 +92,23 @@ tab. Enquiry saving never depends on this step.
   WhatsApp while receiving messages.
 - Meta applies current per-message/template pricing; verify rates and policy in
   Meta Business Manager. No email provider is involved.
+
+**Provider B — CallMeBot into your NORMAL WhatsApp (no Meta; testing / low volume)**
+
+Requires `CALLMEBOT_API_KEY`. On your phone, add CallMeBot's WhatsApp number to
+contacts and send it `I allow callmebot to send me messages`. It replies with
+your API key. Set `WHATSAPP_PROVIDER=callmebot`, or leave it blank — CallMeBot
+is auto-selected when `CALLMEBOT_API_KEY` is set and no Meta credentials are.
+
+- Sends a plain-text message; no template or 24-hour window.
+- Free third-party relay, **not** an official business API; it rate-limits.
+  Use Meta for production. CallMeBot's own terms apply.
+- `WHATSAPP_TO_NUMBER` (default `2348033387738`) must match the verified number
+  registered with CallMeBot.
+
+**Auto-selection when `WHATSAPP_PROVIDER` is blank:** Meta if Meta credentials
+are set, else CallMeBot if `CALLMEBOT_API_KEY` is set, else the in-site +
+customer-opened flow.
 
 ## Deployment steps
 

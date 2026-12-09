@@ -74,16 +74,19 @@ if (checks.some((check) => !check.ok)) {
 console.log('Browser save path is configured.');
 console.log('No service-role key or email provider is required: enquiries stay in Supabase.');
 
-const whatsappConfigured = has('WHATSAPP_CLOUD_TOKEN') && has('WHATSAPP_PHONE_NUMBER_ID');
+const metaWhatsApp = has('WHATSAPP_CLOUD_TOKEN') && has('WHATSAPP_PHONE_NUMBER_ID');
+const callmebotWhatsApp = has('CALLMEBOT_API_KEY');
+const whatsappConfigured = metaWhatsApp || callmebotWhatsApp;
 console.log('');
 console.log('Automatic WhatsApp alert (optional, server-side):');
-console.log(`  ${whatsappConfigured ? 'OK     ' : 'OFF    '}  WHATSAPP_CLOUD_TOKEN + WHATSAPP_PHONE_NUMBER_ID`);
+console.log(`  ${metaWhatsApp ? 'OK     ' : 'OFF    '}  Meta Cloud API  [WHATSAPP_CLOUD_TOKEN + WHATSAPP_PHONE_NUMBER_ID]`);
+console.log(`  ${callmebotWhatsApp ? 'OK     ' : 'OFF    '}  CallMeBot       [CALLMEBOT_API_KEY; free normal-WhatsApp relay]`);
 console.log(
-  `  ${has('WHATSAPP_TEMPLATE_NAME') ? 'OK     ' : 'OFF    '}  WHATSAPP_TEMPLATE_NAME  [approved template; without it only in-24h-window text is delivered]`,
+  `  ${has('WHATSAPP_TEMPLATE_NAME') ? 'OK     ' : 'OFF    '}  WHATSAPP_TEMPLATE_NAME  [Meta approved template; otherwise in-24h-window text]`,
 );
 console.log(
   whatsappConfigured
-    ? 'WhatsApp Business Cloud API is configured.'
+    ? 'An automatic WhatsApp notification provider is configured.'
     : 'Falls back to opening pre-filled WhatsApp for the customer.',
 );
 

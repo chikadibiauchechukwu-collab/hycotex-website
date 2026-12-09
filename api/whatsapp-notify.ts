@@ -1,28 +1,38 @@
 /**
  * Serverless WhatsApp notification for saved enquiries (Vercel).
  *
- * Uses the official WhatsApp Business Cloud API (Meta). The browser cannot
- * call Meta directly because the access token must stay server-side.
+ * Two providers can deliver to the business's normal WhatsApp number:
+ *
+ *   Provider A — official WhatsApp Business Cloud API (Meta, recommended for
+ *   production). The browser cannot call Meta directly because the access
+ *   token must stay server-side.
+ *     WHATSAPP_CLOUD_TOKEN       Permanent access token.
+ *     WHATSAPP_PHONE_NUMBER_ID  Sender phone-number ID from Meta.
+ *     WHATSAPP_TEMPLATE_NAME    Optional approved utility template name.
+ *     WHATSAPP_TEMPLATE_LANG    Template language code. Default en_US.
+ *     WHATSAPP_API_VERSION      Graph API version. Default v22.0.
+ *
+ *   Provider B — CallMeBot relay into a verified NORMAL WhatsApp number (no
+ *   Meta setup; testing / low volume; rate-limited; not an official business
+ *   API; CallMeBot's own terms apply).
+ *     CALLMEBOT_API_KEY         API key obtained by opting in with CallMeBot.
+ *
+ *   Shared server-only environment (never prefix with VITE_):
+ *     WHATSAPP_PROVIDER         Force "meta" or "callmebot". Blank = auto:
+ *                               Meta if configured, else CallMeBot, else none.
+ *     WHATSAPP_TO_NUMBER        Destination, digits only. Default 2348033387738.
  *
  * The browser saves the enquiry in Supabase first, then posts the saved
  * reference and summary here. This endpoint sends the alert to the business
- * WhatsApp number. It never returns the token and never claims success unless
- * Meta accepted the message.
+ * WhatsApp number. It never returns a token and never claims success unless
+ * the provider accepted the message.
  *
- * Server-only environment (never prefix with VITE_):
- *   WHATSAPP_CLOUD_TOKEN       Permanent WhatsApp Cloud API access token.
- *   WHATSAPP_PHONE_NUMBER_ID   Sender phone-number ID from Meta.
- *   WHATSAPP_TO_NUMBER         Destination, digits only. Default 2348033387738.
- *   WHATSAPP_TEMPLATE_NAME     Optional approved utility template name.
- *   WHATSAPP_TEMPLATE_LANG     Template language code. Default en_US.
- *   WHATSAPP_API_VERSION       Graph API version. Default v22.0.
- *
- * If the token or phone-number ID is missing the endpoint returns
+ * If nothing is configured the endpoint returns
  * `{ sent: false, reason: "not_configured" }` and the site falls back to the
  * pre-filled WhatsApp chat it already opens for the customer.
  *
- * Free-form text messages are only delivered inside a 24-hour customer service
- * window. For reliable day-to-day alerts, create and approve a utility
+ * Meta free-form `text` messages are only delivered inside a 24-hour customer
+ * service window. For reliable day-to-day alerts, create and approve a utility
  * template named by WHATSAPP_TEMPLATE_NAME with a body like:
  *
  *   New HYCOTEX enquiry {{1}}.
@@ -165,11 +175,31 @@ export default async function handler(
     return res.status(400).json({ sent: false, error: 'Invalid enquiry details' });
   }
 
+  // Two ways to reach your normal WhatsApp:
+  //   1. "meta"     — official WhatsApp Business Cloud API (recommended for
+  //                   production). Requires WHATSAPP_CLOUD_TOKEN +
+  //                   WHATSAPP_PHONE_NUMBER_ID and usually a template.
+  //   2. "callmebot" — simple free CallMeBot relay into a verified normal
+  //                   WhatsApp number. Requires CALLMEBOT_API_KEY obtained by
+  //                   opting in with CallMeBot. Not an official business API;
+  //                   rate limits apply. Good for testing / low volume.
+  // WHATSAPP_PROVIDER can force "meta" or "callmebot"; otherwise Meta is used
+  // when configured, then CallMeBot, then nothing.
+  const provider = (process.env.WHATSAPP_PROVIDER || '').trim().toLowerCase();
   const token = process.env.WHATSAPP_CLOUD_TOKEN?.trim();
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
-  const to = (process.env.WHATSAPP_TO_NUMBER || '2348033387738').replace(/\D/g, '');
+  const callmebotApiKey = process.env.CALLMEBOT_API_KEY?.trim();
+  const toDigits = (process.env.WHATSAPP_TO_NUMBER || '2348033387738').replace(/\D/g, '');
 
-  if (!token || !phoneNumberId || !to) {
+  const metaConfigured = Boolean(token && phoneNumberId);
+  const callmebotConfigured = Boolean(callmebotApiKey);
+
+  const useCallmebot =
+    provider === 'callmebot' ? callmebotConfigured : provider === 'meta' ? false : !metaConfigured && callmebotConfigured;
+  const useMeta =
+    provider === 'meta' ? metaConfigured : provider === 'callmebot' ? false : metaConfigured;
+
+  if (!toDigits || (!useCallmebot && !useMeta)) {
     return res.status(200).json({ sent: false, reason: 'not_configured' });
   }
 
@@ -183,6 +213,36 @@ export default async function handler(
     return res.status(200).json({ sent: true });
   }
 
+  // ---- CallMeBot (normal WhatsApp relay) -----------------------------------
+  if (useCallmebot && callmebotApiKey) {
+    try {
+      const params = new URLSearchParams({
+        phone: `+${toDigits}`,
+        text: buildTextMessage(body).slice(0, 2000),
+        apikey: callmebotApiKey,
+      });
+      const upstream = await fetch(`https://api.callmebot.com/whatsapp.php?${params.toString()}`, {
+        method: 'GET',
+      });
+      const responseText = (await upstream.text().catch(() => '')).slice(0, 300);
+      const providerRejected = responseText.toUpperCase().includes('ERROR');
+      if (!upstream.ok || providerRejected) {
+        return res.status(502).json({
+          sent: false,
+          error: responseText || `CallMeBot returned HTTP ${upstream.status}`,
+        });
+      }
+      return res.status(200).json({ sent: true });
+    } catch {
+      return res.status(502).json({ sent: false, error: 'Could not reach CallMeBot' });
+    }
+  }
+
+  // ---- Official WhatsApp Business Cloud API (Meta) -------------------------
+  if (!token || !phoneNumberId) {
+    return res.status(200).json({ sent: false, reason: 'not_configured' });
+  }
+
   const templateName = process.env.WHATSAPP_TEMPLATE_NAME?.trim();
   const templateLanguage = process.env.WHATSAPP_TEMPLATE_LANG?.trim() || 'en_US';
   const apiVersion = process.env.WHATSAPP_API_VERSION?.trim() || 'v22.0';
@@ -190,7 +250,7 @@ export default async function handler(
   const payload = templateName
     ? {
         messaging_product: 'whatsapp',
-        to,
+        to: toDigits,
         type: 'template',
         template: {
           name: templateName,
@@ -210,7 +270,7 @@ export default async function handler(
       }
     : {
         messaging_product: 'whatsapp',
-        to,
+        to: toDigits,
         type: 'text',
         text: { preview_url: false, body: buildTextMessage(body) },
       };

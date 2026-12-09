@@ -87,7 +87,7 @@ Parts, exploded offsets and story keyframes live in `src/components/pump/pumpDat
 - Client-side validation for name, email, phone, interest, details and consent.
 - Every submission is saved **directly to Supabase** through the restricted `submit_public_enquiry` RPC. It never opens an email client, and no email notification is sent.
 - The confirmation screen shows a reference derived from the saved record, with a copy button. WhatsApp then opens automatically with the same enquiry and reference pre-written; the customer presses Send there to deliver the copy. Nothing is sent to WhatsApp until that Send.
-- **Optional automatic WhatsApp alert.** After saving, the client also calls `/api/whatsapp-notify`, which sends the enquiry to the business WhatsApp number through the official WhatsApp Business Cloud API *only if* it is configured. Without it, the pre-filled WhatsApp flow above is the handoff. The confirmation screen states which actually happened; it never claims delivery that Meta did not accept.
+- **Optional automatic WhatsApp alert.** After saving, the client also calls `/api/whatsapp-notify`, which sends the enquiry to the business WhatsApp number *if* a provider is configured — the official WhatsApp Business Cloud API, or CallMeBot into a normal WhatsApp number. Without it, the pre-filled WhatsApp flow above is the handoff. The confirmation screen states which actually happened; it never claims delivery that the provider did not accept.
 - The team sees every enquiry in the Admin Dashboard (`/admin/enquiries`), where status and WhatsApp follow-up are recorded.
 - If Supabase is not configured or the RPC fails, the form reports the failure truthfully and offers the direct WhatsApp fallback. It does not claim the enquiry was saved.
 
@@ -105,15 +105,40 @@ No service-role key or email provider is required. The only additional, optional
 Server-only environment (Vercel → Project → Settings → Environment Variables; never `VITE_`):
 
 ```text
+WHATSAPP_PROVIDER          Force "meta" or "callmebot"; blank = auto-detect
+WHATSAPP_TO_NUMBER         Destination, digits only (default 2348033387738)
+```
+
+**Provider A — WhatsApp Business Cloud API (Meta, recommended for production)**
+
+```text
 WHATSAPP_CLOUD_TOKEN        Permanent WhatsApp Cloud API access token
 WHATSAPP_PHONE_NUMBER_ID   Sender phone-number ID from Meta
-WHATSAPP_TO_NUMBER         Destination, digits only (default 2348033387738)
 WHATSAPP_TEMPLATE_NAME     Recommended: an approved utility template
 WHATSAPP_TEMPLATE_LANG     Template language (default en_US)
 WHATSAPP_API_VERSION       Graph API version (default v22.0)
 ```
 
-Honest operational notes:
+**Provider B — CallMeBot relay into your NORMAL WhatsApp (no Meta setup; testing / low volume)**
+
+```text
+CALLMEBOT_API_KEY           API key from CallMeBot
+```
+
+CallMeBot setup: add CallMeBot's WhatsApp number to your contacts and send it
+`I allow callmebot to send me messages`. It replies with your API key. Paste it
+in `CALLMEBOT_API_KEY`. Set `WHATSAPP_PROVIDER=callmebot`, or leave it blank —
+CallMeBot is used automatically when `CALLMEBOT_API_KEY` is set and no Meta
+credentials are. With `WHATSAPP_TO_NUMBER` defaulting to `2348033387738`, your
+normal WhatsApp receives a message per enquiry. CallMeBot is a free third-party
+relay, not an official business API, and it rate-limits; use Meta for
+production. Its own terms apply.
+
+Provider auto-selection order when `WHATSAPP_PROVIDER` is blank: Meta if
+`WHATSAPP_CLOUD_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` are set, else CallMeBot if
+`CALLMEBOT_API_KEY` is set, else the in-site + customer-opened flow.
+
+### Meta provider details (Provider A)
 
 - Free-form `text` messages are only delivered inside a 24-hour customer-service window. For alerts that always arrive, create an **approved utility template** named by `WHATSAPP_TEMPLATE_NAME` whose body is, for example:
 
@@ -125,8 +150,10 @@ Honest operational notes:
   ```
 
 - Register a **dedicated sender number** for Cloud API rather than moving your normal HYCOTEX WhatsApp number; `WHATSAPP_TO_NUMBER` is the recipient, and it should consent to receive these alerts. (Your number receiving the alert does not itself need Cloud API.)
-- Meta charges per delivered message/template depending on current pricing and recipient country; check Meta's current rates. `api/whatsapp-notify.ts` rate-limits and de-duplicates repeated references as a safeguard.
-- The client only shows *"The team was also notified automatically on WhatsApp."* when Meta returns success; otherwise it says the alert did not go through and points the customer at the pre-filled WhatsApp tab. It never shows a fake success.
+- Meta charges per delivered message/template depending on current pricing and recipient country; check Meta's current rates.
+- The server sends free-form text if no template is named. CallMeBot always sends text.
+
+**Reliability:** `api/whatsapp-notify.ts` rate-limits and de-duplicates repeated references. The client only shows *"The team was also notified automatically on WhatsApp."* when the provider returns success; otherwise it says the alert did not go through and points the customer at the pre-filled WhatsApp tab. It never shows a fake success.
 
 Payload saved for each enquiry:
 

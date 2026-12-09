@@ -29,7 +29,7 @@ const sections: PrivacySection[] = [
   },
   {
     title: 'Sharing',
-    body: 'Your enquiry may be seen by the HYCOTEX team members who need it to respond. The site uses service providers for hosting, database storage and staff authentication. Where WhatsApp is used, the message is also subject to WhatsApp\'s own privacy terms; a WhatsApp Business notification, when configured, is processed by Meta to deliver it. We do not publish client details without permission.',
+    body: 'Your enquiry may be seen by the HYCOTEX team members who need it to respond. The site uses service providers for hosting, database storage and staff authentication. Where WhatsApp is used, the message is also subject to WhatsApp\'s own privacy terms; an automatic WhatsApp notification, when configured, is processed by Meta (WhatsApp Business Cloud API) or the CallMeBot relay, depending on which provider is enabled, to deliver it. We do not publish client details without permission.',
   },
   {
     title: 'Cookies and local storage',
@@ -61,7 +61,7 @@ const sections: PrivacySection[] = [
   },
   {
     title: 'Third-party services actually used',
-    body: 'The site currently uses Supabase for database storage and staff authentication, Vercel for hosting and serverless functions, and Google Fonts for the typefaces requested by the page. The WhatsApp chat opens only after you submit an enquiry. If WhatsApp Business notification is configured on the server, your enquiry details are sent to Meta (WhatsApp) to deliver a copy to the team. No email provider, analytics service or advertising provider is connected. These providers may process standard technical data such as an IP address, browser information and the requested URL as part of delivering the site; their own privacy terms also apply.',
+    body: 'The site currently uses Supabase for database storage and staff authentication, Vercel for hosting and serverless functions, and Google Fonts for the typefaces requested by the page. The WhatsApp chat opens only after you submit an enquiry. If automatic WhatsApp notification is configured on the server, your enquiry details are sent to the configured provider (Meta WhatsApp Business Cloud API, or a CallMeBot relay) to deliver a copy to the team. No email provider, analytics service or advertising provider is connected. These providers may process standard technical data such as an IP address, browser information and the requested URL as part of delivering the site; their own privacy terms also apply.',
   },
   {
     title: 'Contact',
