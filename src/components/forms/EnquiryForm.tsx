@@ -1,22 +1,23 @@
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Loader2, MessageCircle, Minus, Plus, Send, Trash2 } from 'lucide-react';
+import { AlertCircle, Loader2, Minus, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { EnquiryReference } from '@/components/forms/EnquiryReference';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+import { WhatsAppHandoffPanel } from '@/components/forms/WhatsAppHandoffPanel';
 import { NIGERIAN_STATES } from '@/data/marketplace';
 import { listMarketplaceProducts } from '@/services/marketplaceRepository';
 import { services } from '@/data/services';
 import { siteConfig } from '@/config/site';
 import { useEnquiryCart } from '@/context/EnquiryCartContext';
-import { resolvePricing } from '@/lib/pricing';
 import { formatNaira } from '@/lib/format';
-import { enquiryWhatsAppLink, whatsappLink } from '@/lib/whatsapp';
+import { buildEnquiryWhatsAppMessage } from '@/lib/enquiryMessage';
+import { openWhatsAppChat, whatsappLink } from '@/lib/whatsapp';
 import type { EnquirySource } from '@/lib/enquiry';
 import { submitEnquiryToHycotex } from '@/services/enquirySubmission';
 import { notifyWhatsAppByServer } from '@/services/whatsappNotify';
 import type { WhatsAppNotifyStatus } from '@/services/whatsappNotify';
-import type { EnquiryCartItem, EnquiryItemPayload } from '@/types';
+import type { EnquiryItemPayload } from '@/types';
 
 interface Props {
   source: EnquirySource;
@@ -39,65 +40,27 @@ interface FormState {
 type Errors = Partial<Record<keyof FormState, string>>;
 
 const fieldClass =
-  'w-full rounded-sm border border-charcoal-200 bg-white px-3.5 py-3 text-sm text-graphite-950 placeholder:text-charcoal-500 transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20';
+  'min-h-[44px] w-full rounded-sm border border-charcoal-200 bg-white px-3.5 py-2.5 text-base text-graphite-950 placeholder:text-charcoal-500 transition-colors focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 sm:text-sm';
 
 function validate(f: FormState, hasCartItems: boolean): Errors {
   const e: Errors = {};
   if (f.name.trim().length < 2) e.name = 'Please enter your full name.';
-  if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) e.email = 'Please enter a valid email address.';
-  if (f.phone.replace(/\D/g, '').length < 10) e.phone = 'Please enter a valid phone number.';
-  if (!f.state.trim()) e.state = 'Please select the Nigerian state for delivery.';
-  if (f.deliveryLocation.trim().length < 3) e.deliveryLocation = 'Please enter the delivery town or site address.';
-  if (!hasCartItems && !f.interest.trim()) e.interest = 'Choose a product or service, or type your own.';
-  if (f.details.trim().length < 10) e.details = 'Please describe your requirements (at least a sentence).';
-  if (!f.consent) e.consent = 'Please confirm that we may contact you about this enquiry.';
-  return e;
-}
-
-function buildMessage(f: FormState, cartItems: EnquiryCartItem[], verifiedTotalNgn: number): string {
-  const lines = [
-    `Order / Quotation Request — HYCOTEX website`,
-    `Name: ${f.name.trim()}`,
-    f.company.trim() ? `Company: ${f.company.trim()}` : '',
-    `Email: ${f.email.trim()}`,
-    `Phone: ${f.phone.trim()}`,
-    `State: ${f.state}`,
-    `Delivery Location: ${f.deliveryLocation.trim()}`,
-    '',
-  ];
-
-  if (cartItems.length > 0) {
-    lines.push('Selected Equipment:');
-    for (const item of cartItems) {
-      const pricing = resolvePricing({
-        id: item.productId,
-        slug: item.slug,
-        name: item.name,
-        sku: item.sku ?? '',
-        categorySlug: item.categorySlug,
-        images: [],
-        specifications: [],
-        pricingStatus: item.pricingStatus,
-        priceNgn: item.priceNgn,
-        priceVerifiedAt: item.priceVerifiedAt,
-        verificationExpiryDays: item.verificationExpiryDays,
-      });
-      const priceNote =
-        pricing.kind === 'confirmed'
-          ? ` — ${formatNaira(pricing.priceNgn * item.quantity)} (verified)`
-          : ' — Request Current Price';
-      lines.push(`• ${item.name} × ${item.quantity}${priceNote}`);
-    }
-    if (verifiedTotalNgn > 0) {
-      lines.push(`Estimated Verified Subtotal: ${formatNaira(verifiedTotalNgn)}`);
-    }
-  } else {
-    lines.push(`Product / Service: ${f.interest.trim()}`);
-    lines.push(`Quantity: ${f.quantity || '1'}`);
+  if (!f.email.trim()) {
+    e.email = 'Please enter your email address.';
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) {
+    e.email = 'Please enter a valid email address.';
   }
-
-  lines.push('', 'Additional Requirements:', f.details.trim());
-  return lines.filter((line) => line !== undefined && line !== null).join('\n');
+  const phoneDigits = f.phone.replace(/\D/g, '');
+  if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+    e.phone = 'Please enter a valid WhatsApp number (7–15 digits).';
+  }
+  if (f.deliveryLocation.trim().length < 3) {
+    e.deliveryLocation = 'Please enter your delivery location or site.';
+  }
+  if (!hasCartItems && !f.interest.trim()) e.interest = 'Please select or enter a product or service.';
+  if (f.details.trim().length < 5) e.details = 'Please enter your enquiry message (at least 5 characters).';
+  if (!f.consent) e.consent = 'Please confirm that we may respond to your enquiry.';
+  return e;
 }
 
 export function EnquiryForm({ source, presetInterest = '' }: Props) {
@@ -119,8 +82,8 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
   const [errorText, setErrorText] = useState('');
   const [lastMessage, setLastMessage] = useState('');
   const [submittedReference, setSubmittedReference] = useState<string | null>(null);
-  const [savedWhatsAppHref, setSavedWhatsAppHref] = useState('');
-  const [waNotify, setWaNotify] = useState<WhatsAppNotifyStatus | null>(null);
+  const [popupOpened, setPopupOpened] = useState(true);
+  const [notifyStatus, setNotifyStatus] = useState<WhatsAppNotifyStatus | null>(null);
   const lastSubmitRef = useRef(0);
 
   const options = useMemo(
@@ -166,27 +129,51 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
       return;
     }
 
-    // Lightweight client-side cooldown for repeated clicks. The database also
-    // deduplicates identical retries.
+    // Lightweight client-side cooldown for repeated clicks.
     const now = Date.now();
-    if (now - lastSubmitRef.current < 10000) {
+    if (now - lastSubmitRef.current < 3000) {
       setStatus('error');
-      setErrorText('Please wait a few seconds before submitting again.');
+      setErrorText('Please wait a moment before submitting again.');
       return;
     }
     lastSubmitRef.current = now;
 
-    // A real visitor never fills this hidden field. Read the DOM value so a bot
-    // that fills inputs without firing React events is still caught.
+    // A real visitor never fills this hidden field.
     const honeypotValue = String(new FormData(e.currentTarget as HTMLFormElement).get('hp_field') ?? '');
     if (honeypotValue.trim()) {
       setStatus('error');
-      setErrorText('The enquiry could not be sent. Please try again.');
+      setErrorText('The enquiry could not be prepared. Please try again.');
       return;
     }
 
-    const message = buildMessage(form, cartItems, verifiedEstimate.verifiedTotalNgn);
-    setLastMessage(message);
+    const locationSummary = [form.deliveryLocation.trim(), form.state.trim()].filter(Boolean).join(', ');
+    const pendingMessage = buildEnquiryWhatsAppMessage({
+      name: form.name,
+      phone: form.phone,
+      email: form.email.trim() || undefined,
+      company: form.company.trim() || undefined,
+      location: locationSummary || undefined,
+      interest: hasCart ? undefined : form.interest,
+      quantity: hasCart ? undefined : form.quantity,
+      items: cartItems.map((item) => ({
+        name: item.name,
+        quantity: item.quantity,
+        categoryName: item.categoryName,
+      })),
+      details: form.details,
+      sourceLabel: source === 'quotation-page' ? 'quotation request' : 'contact enquiry',
+    });
+    // Keep the fallback WhatsApp link populated even if saving fails.
+    setLastMessage(pendingMessage);
+
+    setErrorText('');
+    setSubmittedReference(null);
+    setNotifyStatus(null);
+    setStatus('sending');
+
+    // Open a blank tab synchronously so the save request cannot trigger a
+    // popup blocker after the async RPC returns.
+    const popup = typeof window !== 'undefined' ? window.open('', '_blank') : null;
 
     const payloadItems: EnquiryItemPayload[] = cartItems.map((item) => ({
       productId: item.productId,
@@ -200,19 +187,10 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
       pricingStatus: item.pricingStatus,
       priceNgn: item.priceNgn,
     }));
-
     const interestSummary = hasCart
       ? cartItems.map((i) => `${i.name} (x${i.quantity})`).join(', ')
       : form.interest.trim();
 
-    // Open the WhatsApp tab inside the click handler so the browser does not
-    // block it once the asynchronous save completes. It is navigated only after
-    // Supabase confirms the enquiry was stored.
-    const popup = window.open('', '_blank');
-
-    setWaNotify(null);
-    setStatus('sending');
-    setErrorText('');
     const result = await submitEnquiryToHycotex({
       name: form.name.trim(),
       company: form.company.trim() || undefined,
@@ -228,47 +206,59 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
       source,
     });
 
-    if (result.saved) {
-      const reference = result.reference || '';
-      const href = enquiryWhatsAppLink({
-        reference,
-        name: form.name,
-        phone: form.phone,
-        email: form.email,
-        location: [form.deliveryLocation, form.state].filter(Boolean).join(', '),
-        interest: hasCart ? undefined : form.interest,
-        items: cartItems.map((item) => ({
-          name: item.name,
-          quantity: item.quantity,
-          categoryName: item.categoryName,
-        })),
-        details: form.details,
-        sourceLabel: 'order / quotation request',
-      });
-
-      setStatus('success');
-      setSubmittedReference(reference || null);
-      setSavedWhatsAppHref(href);
-      setForm((f) => ({ ...f, details: '', consent: false }));
-      if (popup) popup.location.href = href;
-
-      void notifyWhatsAppByServer({
-        reference,
-        name: form.name,
-        phone: form.phone,
-        email: form.email,
-        company: form.company.trim() || undefined,
-        location: [form.deliveryLocation, form.state].filter(Boolean).join(', '),
-        interest: interestSummary,
-        details: form.details,
-        items: cartItems.map((item) => `${item.name} (x${item.quantity})`),
-      }).then(setWaNotify);
-    } else {
+    if (!result.saved || !result.reference) {
       popup?.close();
-      lastSubmitRef.current = 0;
+      setPopupOpened(false);
       setStatus('error');
-      setErrorText(result.error || 'The enquiry could not be saved. Please try again or message us on WhatsApp.');
+      setErrorText(
+        result.error ||
+          'The enquiry could not be saved. Please check your connection and try again.',
+      );
+      lastSubmitRef.current = 0;
+      return;
     }
+
+    const messageWithReference = buildEnquiryWhatsAppMessage({
+      reference: result.reference,
+      name: form.name,
+      phone: form.phone,
+      email: form.email.trim() || undefined,
+      company: form.company.trim() || undefined,
+      location: locationSummary || undefined,
+      interest: hasCart ? undefined : form.interest,
+      quantity: hasCart ? undefined : form.quantity,
+      items: cartItems.map((item) => ({
+        name: item.name,
+        quantity: item.quantity,
+        categoryName: item.categoryName,
+      })),
+      details: form.details,
+      sourceLabel: source === 'quotation-page' ? 'quotation request' : 'contact enquiry',
+    });
+
+    setLastMessage(messageWithReference);
+    setSubmittedReference(result.reference);
+
+    if (popup && !popup.closed) {
+      popup.location.href = whatsappLink(messageWithReference);
+      setPopupOpened(true);
+    } else {
+      setPopupOpened(openWhatsAppChat(messageWithReference).opened);
+    }
+
+    setStatus('success');
+
+    void notifyWhatsAppByServer({
+      reference: result.reference,
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim(),
+      company: form.company.trim() || undefined,
+      location: locationSummary || undefined,
+      interest: interestSummary,
+      details: form.details.trim(),
+      items: cartItems.map((item) => `${item.name} (x${item.quantity})`),
+    }).then(setNotifyStatus);
   };
 
   const reset = () => {
@@ -288,55 +278,29 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
     setStatus('idle');
     setErrorText('');
     setSubmittedReference(null);
-    setSavedWhatsAppHref('');
-    setWaNotify(null);
+    setNotifyStatus(null);
+    setPopupOpened(true);
     lastSubmitRef.current = 0;
   };
 
   if (status === 'success') {
     return (
-      <div className="rounded-sm border border-teal-500/30 bg-teal-50 p-7 sm:p-9" role="status" aria-live="polite">
-        <CheckCircle2 className="h-9 w-9 text-teal-600" aria-hidden="true" />
-        <h3 className="mt-4 font-display text-2xl font-bold text-graphite-950">Enquiry received.</h3>
-        <p className="mt-2 max-w-md text-charcoal-600">
-          Thank you. Your request is saved in the HYCOTEX enquiry system and the team can see it. We will contact you
-          using the details you provided to confirm pricing, availability and delivery.
-        </p>
-
-        <EnquiryReference reference={submittedReference || ''} />
-
-        <div className="mt-5 rounded-sm border border-charcoal-200 bg-white p-4 text-xs leading-relaxed text-charcoal-600">
-          <p className="font-semibold text-graphite-950">What happens next</p>
-          <p className="mt-1">
-            Keep your reference for follow-up. WhatsApp has opened in a new tab with this enquiry; press Send there
-            to deliver a copy to the team. If it did not open, use the button below.
-          </p>
-          {waNotify === 'sent' && (
-            <p className="mt-1.5 font-medium text-teal-700">
-              The team was also notified automatically on WhatsApp.
-            </p>
-          )}
-          {waNotify === 'failed' && (
-            <p className="mt-1.5 font-medium text-red-700">
-              The automatic WhatsApp alert did not go through; press Send in the WhatsApp tab to deliver it.
-            </p>
-          )}
-        </div>
-
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button href={savedWhatsAppHref || whatsappLink(lastMessage)} variant="primary">
-            <MessageCircle className="h-4 w-4" aria-hidden="true" /> Open WhatsApp again
-          </Button>
-          {cartItems.length > 0 && (
+      <WhatsAppHandoffPanel
+        message={lastMessage}
+        reference={submittedReference}
+        popupOpened={popupOpened}
+        notifyStatus={notifyStatus}
+        tone="light"
+        onReset={reset}
+        resetLabel="Prepare another enquiry"
+        extraActions={
+          cartItems.length > 0 ? (
             <Button onClick={clearCart} variant="outline">
               Clear selected list
             </Button>
-          )}
-          <Button onClick={reset} variant="outline">
-            Send another enquiry
-          </Button>
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
     );
   }
 
@@ -476,6 +440,7 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
           <input
             id="enq-email"
             type="email"
+            inputMode="email"
             autoComplete="email"
             value={form.email}
             onChange={set('email')}
@@ -487,11 +452,12 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
         </div>
         <div>
           <label htmlFor="enq-phone" className="mb-1.5 block text-sm font-semibold text-graphite-900">
-            Phone / WhatsApp <span className="text-ember-600">*</span>
+            WhatsApp number <span className="text-ember-600">*</span>
           </label>
           <input
             id="enq-phone"
             type="tel"
+            inputMode="tel"
             autoComplete="tel"
             value={form.phone}
             onChange={set('phone')}
@@ -503,7 +469,7 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
         </div>
         <div>
           <label htmlFor="enq-state" className="mb-1.5 block text-sm font-semibold text-graphite-900">
-            State in Nigeria <span className="text-ember-600">*</span>
+            State in Nigeria <span className="font-normal text-charcoal-600">(optional)</span>
           </label>
           <select
             id="enq-state"
@@ -573,6 +539,7 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
             <input
               id="enq-quantity"
               type="number"
+              inputMode="numeric"
               min={1}
               value={form.quantity}
               onChange={set('quantity')}
@@ -584,7 +551,7 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
 
       <div>
         <label htmlFor="enq-details" className="mb-1.5 block text-sm font-semibold text-graphite-900">
-          Additional requirements <span className="text-ember-600">*</span>
+          Enquiry message <span className="text-ember-600">*</span>
         </label>
         <textarea
           id="enq-details"
@@ -592,7 +559,7 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
           value={form.details}
           onChange={set('details')}
           className={fieldClass}
-          placeholder="Duty point (flow, head, kVA, pressure), fluid, power supply, timeline, or installation requirements…"
+          placeholder="Tell us what you need — duty point (flow, head, kVA, pressure), quantity, timeline, or questions…"
           {...aria('details')}
         />
         {err('details')}
@@ -628,22 +595,21 @@ export function EnquiryForm({ source, presetInterest = '' }: Props) {
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" size="lg" disabled={status === 'sending'}>
+        <Button type="submit" variant="whatsapp" size="lg" disabled={status === 'sending'} className="w-full sm:w-auto">
           {status === 'sending' ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Sending…
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Preparing…
             </>
           ) : (
             <>
-              <Send className="h-4 w-4" aria-hidden="true" />
-              Submit enquiry
+              <WhatsAppIcon className="h-5 w-5" />
+              Submit Enquiry via WhatsApp
             </>
           )}
         </Button>
         <p className="max-w-xs text-[0.68rem] leading-relaxed text-charcoal-600">
-          Submitting saves your enquiry to our secure system, gives you a reference, and opens WhatsApp so you can
-          send a copy to the team. No email is required. Final pricing and availability are confirmed before order
-          acceptance.
+          Your enquiry is saved to the secure HYCOTEX system first, then WhatsApp opens (mobile app or
+          WhatsApp Web) with the same details and your reference pre-filled so you can review and send it.
         </p>
       </div>
 

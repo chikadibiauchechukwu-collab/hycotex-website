@@ -94,6 +94,7 @@ export interface DbEnquiry {
   status: string;
   /** Present after migration 007. */
   whatsapp_follow_up?: string | null;
+  assigned_to?: string | null;
   created_at: string;
   enquiry_items?: DbEnquiryItem[];
 }

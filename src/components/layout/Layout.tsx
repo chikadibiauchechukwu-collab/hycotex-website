@@ -63,7 +63,7 @@ export function Layout() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with HYCOTEX on WhatsApp"
-          className="group fixed bottom-5 right-5 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-graphite-900 text-white shadow-deep transition-all hover:-translate-y-0.5 hover:border-teal-400 hover:bg-teal-500"
+          className="group fixed bottom-4 right-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-graphite-900 text-white shadow-deep transition-all hover:-translate-y-0.5 hover:border-teal-400 hover:bg-teal-500 sm:bottom-5 sm:right-5 sm:h-14 sm:w-14"
         >
           <MessageCircle className="h-6 w-6" aria-hidden="true" />
           <span className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap rounded-sm bg-graphite-950 px-3 py-1.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-white opacity-0 shadow-lift transition-opacity group-hover:opacity-100 sm:block">

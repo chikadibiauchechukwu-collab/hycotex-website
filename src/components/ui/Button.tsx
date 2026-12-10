@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
 /** Legacy variant names (`gold`, `navy`) are kept so existing pages keep working. */
-type Variant = 'gold' | 'navy' | 'primary' | 'secondary' | 'outline' | 'outlineLight' | 'ghost';
+type Variant = 'gold' | 'navy' | 'primary' | 'secondary' | 'outline' | 'outlineLight' | 'ghost' | 'whatsapp';
 type Size = 'sm' | 'md' | 'lg';
 
 interface ButtonProps {
@@ -36,6 +36,7 @@ const variants: Record<Variant, string> = {
     'border border-graphite-900/20 bg-transparent text-graphite-900 hover:border-teal-600 hover:bg-graphite-950 hover:text-white',
   outlineLight: 'border border-white/25 bg-white/[0.03] text-white backdrop-blur-sm hover:border-teal-400 hover:bg-white/[0.08] hover:text-white',
   ghost: 'text-graphite-900 hover:bg-graphite-950/5',
+  whatsapp: `bg-[#169C49] text-white shadow-[0_10px_30px_-12px_rgba(22,156,73,0.65)] hover:bg-[#1EB958] hover:shadow-[0_14px_34px_-10px_rgba(30,185,88,0.75)] ${shine}`,
 };
 
 const sizes: Record<Size, string> = {

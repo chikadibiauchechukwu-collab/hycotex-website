@@ -1,8 +1,9 @@
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Clock3, ExternalLink, Mail, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Clock3, ExternalLink, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { PageHero } from '@/components/ui/PageHero';
 import { Button } from '@/components/ui/Button';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { Reveal } from '@/components/ui/Reveal';
 import { EnquiryForm } from '@/components/forms/EnquiryForm';
 import { siteConfig } from '@/config/site';
@@ -35,8 +36,8 @@ export default function Contact() {
           <Button href={contact.phoneHref} size="lg">
             <Phone className="h-4 w-4" aria-hidden="true" /> {contact.phoneDisplay}
           </Button>
-          <Button href={generalEnquiryLink} variant="outlineLight" size="lg">
-            <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp the team
+          <Button href={generalEnquiryLink} variant="whatsapp" size="lg">
+            <WhatsAppIcon className="h-4 w-4" /> WhatsApp the team
           </Button>
         </div>
       </PageHero>
@@ -83,8 +84,8 @@ export default function Contact() {
                   rel="noopener noreferrer"
                   className="group flex items-center gap-4 rounded-sm border border-charcoal-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-teal-500/50 hover:shadow-lift"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-graphite-950 text-teal-300">
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#169C49] text-white">
+                    <WhatsAppIcon className="h-4 w-4" />
                   </span>
                   <span className="flex-1">
                     <span className="block font-mono text-[0.55rem] uppercase tracking-[0.18em] text-charcoal-600">WhatsApp</span>

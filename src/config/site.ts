@@ -13,6 +13,12 @@ const envEmail =
 const ownerEmail =
   (import.meta.env.VITE_OWNER_EMAIL as string | undefined)?.trim() ||
   'hycotexnigerialimited2017@gmail.com';
+const envWhatsappNumber =
+  (import.meta.env.VITE_WHATSAPP_NUMBER as string | undefined)?.replace(/\D/g, '') ||
+  '2348033387738';
+const envWhatsappDisplay =
+  (import.meta.env.VITE_WHATSAPP_DISPLAY as string | undefined)?.trim() ||
+  '+234 803 338 7738';
 
 function envFlag(value: unknown): boolean {
   return (
@@ -63,8 +69,8 @@ export const siteConfig = {
   contact: {
     phoneDisplay: '0803 338 7738',
     phoneHref: 'tel:+2348033387738',
-    whatsappNumber: '2348033387738', // digits only, as wa.me requires
-    whatsappDisplay: '+234 803 338 7738',
+    whatsappNumber: envWhatsappNumber, // digits only, as wa.me requires
+    whatsappDisplay: envWhatsappDisplay,
     /**
      * Internal contact record only. The public site does not display these
      * addresses or open an email client; enquiries are saved in the system.

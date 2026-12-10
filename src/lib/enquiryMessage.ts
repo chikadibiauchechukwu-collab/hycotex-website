@@ -11,12 +11,14 @@ export interface EnquiryMessageItem {
 }
 
 export interface EnquiryMessageInput {
-  reference: string;
+  reference?: string;
   name: string;
   phone?: string;
   email?: string;
+  company?: string;
   location?: string;
   interest?: string;
+  quantity?: string | number;
   items?: EnquiryMessageItem[];
   details?: string;
   /** Human-readable label, e.g. "product enquiry". */
@@ -31,46 +33,45 @@ export function enquiryReference(id: string | null | undefined): string {
 }
 
 /**
- * WhatsApp message sent to the HYCOTEX team after an enquiry is saved.
- * It always leads with the reference so the team can find the record, then
- * repeats the details the customer entered.
+ * Generates a well-formatted WhatsApp enquiry message containing the visitor's
+ * submitted details, selected product(s), and enquiry message.
  */
 export function buildEnquiryWhatsAppMessage(input: EnquiryMessageInput): string {
-  const reference = input.reference.trim();
+  const reference = (input.reference ?? '').trim();
   const lines: string[] = [
-    `HYCOTEX NIGERIA LIMITED — ${input.sourceLabel || 'enquiry'}${reference ? ` ${reference}` : ''}`,
+    `*HYCOTEX NIGERIA LIMITED — ${input.sourceLabel ? input.sourceLabel.toUpperCase() : 'ENQUIRY'}*${reference ? ` (${reference})` : ''}`,
     '',
     reference
-      ? `Hello HYCOTEX, I have submitted enquiry ${reference} on your website.`
-      : 'Hello HYCOTEX, I have submitted an enquiry on your website.',
+      ? `Hello HYCOTEX, I would like to submit enquiry *${reference}*:`
+      : 'Hello HYCOTEX, I would like to make an enquiry:',
     '',
-    'Customer details:',
-    `- Name: ${input.name.trim() || 'Not provided'}`,
-    input.phone ? `- Phone / WhatsApp: ${input.phone.trim()}` : '',
-    input.email ? `- Email: ${input.email.trim()}` : '',
-    input.location ? `- Delivery location: ${input.location.trim()}` : '',
+    '*Customer Details:*',
+    `• Name: ${input.name.trim() || 'Not provided'}`,
+    input.phone?.trim() ? `• WhatsApp / Phone: ${input.phone.trim()}` : '',
+    input.email?.trim() ? `• Email: ${input.email.trim()}` : '',
+    input.company?.trim() ? `• Company: ${input.company.trim()}` : '',
+    input.location?.trim() ? `• Delivery Location: ${input.location.trim()}` : '',
   ];
 
   const items = input.items ?? [];
   if (items.length > 0) {
-    lines.push('', 'Requested equipment:');
+    lines.push('', '*Selected Product(s):*');
     for (const [index, item] of items.entries()) {
-      const category = item.categoryName ? ` — ${item.categoryName}` : '';
+      const category = item.categoryName ? ` (${item.categoryName})` : '';
       lines.push(`${index + 1}. ${item.name}${category} × ${item.quantity}`);
     }
   } else if (input.interest?.trim()) {
-    lines.push('', `Product / service: ${input.interest.trim()}`);
+    const qty = input.quantity ? ` (Qty: ${input.quantity})` : '';
+    lines.push('', `*Selected Product / Service:* ${input.interest.trim()}${qty}`);
   }
 
   if (input.details?.trim()) {
-    lines.push('', 'Additional requirements:', input.details.trim());
+    lines.push('', '*Enquiry Message:*', input.details.trim());
   }
 
-  lines.push(
-    '',
-    reference ? `Reference: ${reference}` : '',
-    'This enquiry has been recorded in the HYCOTEX enquiry system.',
-  );
+  if (reference) {
+    lines.push('', `Reference: ${reference}`);
+  }
 
   return lines.filter((line) => line !== '').join('\n');
 }

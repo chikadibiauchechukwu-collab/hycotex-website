@@ -22,6 +22,7 @@ export default function AdminCustomers() {
   useDocumentTitle('Customers & CRM — HYCOTEX Admin');
   const [customers, setCustomers] = useState<DbCustomer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [selected, setSelected] = useState<DbCustomer | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
@@ -42,7 +43,8 @@ export default function AdminCustomers() {
   const load = async () => {
     if (!supabase) return;
     setLoading(true);
-    const { data } = await supabase.from('customers').select('*').order('created_at', { ascending: false });
+    const { data, error: loadError } = await supabase.from('customers').select('*').order('created_at', { ascending: false });
+    if (loadError) setError(loadError.message);
     setCustomers((data as DbCustomer[]) ?? []);
     setLoading(false);
   };
@@ -74,32 +76,47 @@ export default function AdminCustomers() {
 
   const saveNotes = async () => {
     if (!supabase || !selected) return;
-    await supabase.from('customers').update({ notes: notesDraft }).eq('id', selected.id);
+    const { error: saveError } = await supabase.from('customers').update({ notes: notesDraft }).eq('id', selected.id);
+    if (saveError) {
+      setError(saveError.message);
+      return;
+    }
+    setError('');
     setCustomers((prev) => prev.map((c) => (c.id === selected.id ? { ...c, notes: notesDraft } : c)));
     setSelected((prev) => (prev ? { ...prev, notes: notesDraft } : null));
   };
 
   const logCommunication = async (channel: 'WhatsApp' | 'Email') => {
     if (!supabase || !selected || !aiDraft.trim()) return;
-    await supabase.from('customer_communications').insert({
+    const { error: logError } = await supabase.from('customer_communications').insert({
       customer_id: selected.id,
       channel,
       direction: 'Outbound',
       message_summary: aiDraft.trim(),
     });
+    if (logError) {
+      setError(logError.message);
+      return;
+    }
+    setError('');
     void selectCustomer(selected);
   };
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
     if (!supabase || !fullName.trim()) return;
-    await supabase.from('customers').insert({
+    setError('');
+    const { error: insertError } = await supabase.from('customers').insert({
       full_name: fullName.trim(),
       company_name: companyName.trim() || null,
       email: email.trim() || null,
       phone: phone.trim() || null,
       category,
     });
+    if (insertError) {
+      setError(insertError.message);
+      return;
+    }
     setFullName('');
     setCompanyName('');
     setEmail('');
@@ -121,6 +138,12 @@ export default function AdminCustomers() {
           {showForm ? 'Close' : 'Add Customer'}
         </button>
       </div>
+
+      {error && (
+        <div className="mt-4 rounded-sm border border-ember-400/40 bg-ember-500/10 p-3 text-xs text-ember-200">
+          {error}
+        </div>
+      )}
 
       {showForm && (
         <form onSubmit={handleCreate} className="mt-4 grid gap-3 rounded-sm border border-white/10 bg-graphite-900/90 p-5 sm:grid-cols-2">

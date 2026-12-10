@@ -46,14 +46,14 @@ function FounderPortrait() {
   const y = useTransform(scrollYProgress, [0, 1], reduce ? ['0%', '0%'] : ['-4%', '4%']);
 
   return (
-    <figure ref={ref} className="relative mx-auto w-full max-w-md">
+    <figure ref={ref} className="relative mx-auto w-full max-w-md pr-2 pb-2 sm:pr-4 sm:pb-4">
       <motion.div
         aria-hidden="true"
         initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.9, delay: 0.5 }}
-        className="absolute -bottom-4 -right-4 left-4 top-4 rounded-sm border border-teal-500/60"
+        className="absolute bottom-0 right-0 left-2 top-2 rounded-sm border border-teal-500/60 sm:left-4 sm:top-4"
       />
 
       <motion.div

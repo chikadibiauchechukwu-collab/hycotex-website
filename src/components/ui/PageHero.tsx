@@ -47,7 +47,7 @@ export function PageHero({ eyebrow, title, intro, children, index = '01' }: Page
           initial={{ y: 14 }}
           animate={{ y: 0 }}
           transition={{ duration: 0.55, ease, delay: 0.04 }}
-          className="max-w-4xl text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.04em] !text-white sm:text-6xl lg:text-[4.25rem]"
+          className="max-w-4xl text-[clamp(1.85rem,7vw,4.25rem)] font-extrabold leading-[1.04] tracking-[-0.04em] !text-white"
         >
           {title}
         </motion.h1>

@@ -5,12 +5,12 @@ import {
   Check,
   ClipboardList,
   FileText,
-  MessageCircle,
   Minus,
   Plus,
 } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { imageTypeMeta } from '@/components/product/ImageTypeBadge';
@@ -226,8 +226,8 @@ export default function ProductDetail() {
                   <Button to={quoteHref} variant="outlineLight" size="md">
                     <FileText className="h-4 w-4" aria-hidden="true" /> Request Quotation
                   </Button>
-                  <Button href={productEnquiryLink(product)} variant="outlineLight" size="md">
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp Enquiry
+                  <Button href={productEnquiryLink(product)} variant="whatsapp" size="md">
+                    <WhatsAppIcon className="h-4 w-4" /> Submit Enquiry via WhatsApp
                   </Button>
                 </div>
               </div>

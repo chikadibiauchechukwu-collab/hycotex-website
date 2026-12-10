@@ -6,30 +6,28 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
   ClipboardList,
   Loader2,
-  MessageCircle,
   Minus,
   Package,
   Phone,
   Plus,
-  Send,
   Trash2,
 } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { PageHero } from '@/components/ui/PageHero';
 import { Button } from '@/components/ui/Button';
 import { Reveal } from '@/components/ui/Reveal';
-import { EnquiryReference } from '@/components/forms/EnquiryReference';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+import { WhatsAppHandoffPanel } from '@/components/forms/WhatsAppHandoffPanel';
 import { useEnquiryCart } from '@/context/EnquiryCartContext';
 import { listMarketplaceProducts } from '@/services/marketplaceRepository';
 import { siteConfig } from '@/config/site';
 import { resolvePricing } from '@/lib/pricing';
 import { formatNaira } from '@/lib/format';
-import { enquiryWhatsAppLink, whatsappLink } from '@/lib/whatsapp';
+import { buildEnquiryWhatsAppMessage } from '@/lib/enquiryMessage';
+import { openWhatsAppChat, whatsappLink } from '@/lib/whatsapp';
 import { submitEnquiryToHycotex } from '@/services/enquirySubmission';
-import type { EnquirySubmissionResult } from '@/services/enquirySubmission';
 import { notifyWhatsAppByServer } from '@/services/whatsappNotify';
 import type { WhatsAppNotifyStatus } from '@/services/whatsappNotify';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -43,6 +41,7 @@ interface EnquiryDraft {
   deliveryLocation: string;
   companyName: string;
   companyWebsite: string;
+  selectedProduct: string;
   preferredContact: ContactMethod;
   additionalRequirements: string;
 }
@@ -56,6 +55,7 @@ const EMPTY_DRAFT: EnquiryDraft = {
   deliveryLocation: '',
   companyName: '',
   companyWebsite: '',
+  selectedProduct: '',
   preferredContact: 'WhatsApp',
   additionalRequirements: '',
 };
@@ -73,6 +73,7 @@ function loadDraft(): EnquiryDraft {
       deliveryLocation: typeof parsed.deliveryLocation === 'string' ? parsed.deliveryLocation : '',
       companyName: typeof parsed.companyName === 'string' ? parsed.companyName : '',
       companyWebsite: typeof parsed.companyWebsite === 'string' ? parsed.companyWebsite : '',
+      selectedProduct: typeof parsed.selectedProduct === 'string' ? parsed.selectedProduct : '',
       preferredContact:
         parsed.preferredContact === 'Email' ||
         parsed.preferredContact === 'Phone call' ||
@@ -101,7 +102,7 @@ function isValidPhone(value: string): boolean {
 }
 
 const inputCls =
-  'mt-1.5 w-full rounded-sm border border-white/15 bg-graphite-950 px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 transition-colors focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20';
+  'mt-1.5 min-h-[44px] w-full rounded-sm border border-white/15 bg-graphite-950 px-3.5 py-2.5 text-base text-white placeholder:text-charcoal-500 transition-colors focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 sm:text-sm';
 
 const labelCls = 'block font-mono text-[0.6rem] uppercase tracking-[0.16em] text-charcoal-300';
 
@@ -115,20 +116,22 @@ export default function Enquiry() {
   const { items, totalUnits, verifiedEstimate, updateQuantity, removeItem, clearCart } = useEnquiryCart();
   const [draft, setDraft] = useState<EnquiryDraft>(loadDraft);
   const [errors, setErrors] = useState<Partial<Record<keyof EnquiryDraft | 'items', string>>>({});
-  const [submittedResult, setSubmittedResult] = useState<EnquirySubmissionResult | null>(null);
+  const [handoffMessage, setHandoffMessage] = useState<string | null>(null);
+  const [savedReference, setSavedReference] = useState<string | null>(null);
+  const [popupOpened, setPopupOpened] = useState(true);
+  const [notifyStatus, setNotifyStatus] = useState<WhatsAppNotifyStatus | null>(null);
   const [submitError, setSubmitError] = useState('');
   const [isOpeningChannel, setIsOpeningChannel] = useState(false);
-  const [savedWhatsAppHref, setSavedWhatsAppHref] = useState('');
-  const [waNotify, setWaNotify] = useState<WhatsAppNotifyStatus | null>(null);
   const lastSubmitRef = useRef(0);
 
+  const catalogueProducts = useMemo(() => listMarketplaceProducts(), []);
   const catalogueMap = useMemo(() => {
     const map = new Map<string, ReturnType<typeof listMarketplaceProducts>[number]>();
-    for (const product of listMarketplaceProducts()) {
+    for (const product of catalogueProducts) {
       map.set(product.id, product);
     }
     return map;
-  }, []);
+  }, [catalogueProducts]);
 
   useEffect(() => {
     try {
@@ -150,68 +153,51 @@ export default function Enquiry() {
 
   const validate = (): boolean => {
     const next: Partial<Record<keyof EnquiryDraft | 'items', string>> = {};
-    if (!draft.fullName.trim()) {
+    if (draft.fullName.trim().length < 2) {
       next.fullName = 'Please enter your full name.';
     }
     if (!draft.email.trim()) {
       next.email = 'Please enter your email address.';
     } else if (!isValidEmail(draft.email)) {
-      next.email = 'Please enter a valid email address (e.g. name@company.com).';
+      next.email = 'Please enter a valid email address.';
     }
     if (!draft.phone.trim()) {
-      next.phone = 'Please enter your phone or WhatsApp number.';
+      next.phone = 'Please enter your WhatsApp number.';
     } else if (!isValidPhone(draft.phone)) {
-      next.phone = 'Enter a valid Nigerian or international phone number (7–15 digits).';
+      next.phone = 'Enter a valid WhatsApp number (7–15 digits).';
     }
-    if (!draft.deliveryLocation.trim()) {
+    if (draft.deliveryLocation.trim().length < 3) {
       next.deliveryLocation = 'Please enter your delivery city and state.';
     }
-    if (items.length === 0) {
-      next.items = 'Please select at least one equipment item from the catalogue before submitting.';
+    if (items.length === 0 && !draft.selectedProduct.trim()) {
+      next.selectedProduct = 'Please select a product or add equipment from the catalogue.';
+    }
+    if (draft.additionalRequirements.trim().length < 5) {
+      next.additionalRequirements = 'Please enter your enquiry message (at least 5 characters).';
     }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
 
-  const formattedMessage = useMemo(() => {
-    const equipmentLines = items.map((item, idx) => {
-      const product = catalogueMap.get(item.productId);
-      const specs =
-        product?.specifications
-          ?.slice(0, 3)
-          .map((s) => `${s.label}: ${s.value}`)
-          .join(', ') ?? '';
-      return [
-        `${idx + 1}. ${item.name}`,
-        `   Category: ${item.categoryName}`,
-        `   Quantity: ${item.quantity}`,
-        specs ? `   Specifications: ${specs}` : '',
-      ]
-        .filter(Boolean)
-        .join('\n');
-    });
-
-    return [
-      'HYCOTEX NIGERIA LIMITED — PRODUCT ENQUIRY',
-      '',
-      'Customer details:',
-      `- Full name: ${draft.fullName.trim()}`,
-      draft.companyName.trim() ? `- Company: ${draft.companyName.trim()}` : '',
-      draft.companyWebsite.trim() ? `- Website: ${draft.companyWebsite.trim()}` : '',
-      `- Email: ${draft.email.trim()}`,
-      `- Phone / WhatsApp: ${draft.phone.trim()}`,
-      `- Delivery location: ${draft.deliveryLocation.trim()}`,
-      `- Preferred contact method: ${draft.preferredContact}`,
-      '',
-      'Requested equipment:',
-      ...(equipmentLines.length > 0 ? equipmentLines : ['- None selected']),
-      '',
-      'Additional requirements:',
-      draft.additionalRequirements.trim() || 'None specified.',
-    ]
-      .filter((line) => line !== '')
-      .join('\n');
-  }, [items, catalogueMap, draft]);
+  const formattedMessage = useMemo(
+    () =>
+      buildEnquiryWhatsAppMessage({
+        name: draft.fullName,
+        phone: draft.phone,
+        email: draft.email.trim() || undefined,
+        company: draft.companyName.trim() || undefined,
+        location: draft.deliveryLocation.trim() || undefined,
+        interest: items.length === 0 ? draft.selectedProduct : undefined,
+        items: items.map((item) => ({
+          name: item.name,
+          quantity: item.quantity,
+          categoryName: item.categoryName,
+        })),
+        details: draft.additionalRequirements,
+        sourceLabel: 'product enquiry',
+      }),
+    [items, draft],
+  );
 
   const whatsappHref = useMemo(() => whatsappLink(formattedMessage), [formattedMessage]);
 
@@ -221,8 +207,8 @@ export default function Enquiry() {
     if (!validate()) return;
 
     const now = Date.now();
-    if (now - lastSubmitRef.current < 10000) {
-      setSubmitError('Please wait a few seconds before submitting again.');
+    if (now - lastSubmitRef.current < 3000) {
+      setSubmitError('Please wait a moment before submitting again.');
       return;
     }
     lastSubmitRef.current = now;
@@ -230,17 +216,18 @@ export default function Enquiry() {
     const formEl = document.getElementById('enq-form') as HTMLFormElement | null;
     const honeypotValue = formEl ? String(new FormData(formEl).get('hp_field') ?? '') : '';
     if (honeypotValue.trim()) {
-      setSubmitError('The enquiry could not be sent. Please try again.');
+      setSubmitError('The enquiry could not be prepared. Please try again.');
       return;
     }
 
-    // Open the WhatsApp tab inside the click handler so browsers do not treat
-    // it as a blocked popup after the save request completes.
-    const popup = window.open('', '_blank');
-
     setIsOpeningChannel(true);
     setSubmitError('');
-    setWaNotify(null);
+    setSavedReference(null);
+    setNotifyStatus(null);
+
+    // Open a blank tab synchronously so the async save cannot be mistaken for
+    // a popup by the browser.
+    const popup = typeof window !== 'undefined' ? window.open('', '_blank') : null;
 
     const result = await submitEnquiryToHycotex({
       name: draft.fullName.trim(),
@@ -249,14 +236,17 @@ export default function Enquiry() {
       company: draft.companyName.trim() || undefined,
       state: '',
       deliveryLocation: draft.deliveryLocation.trim(),
-      interest: items.map((item) => `${item.name} (x${item.quantity})`).join(', ') || 'Equipment enquiry',
+      interest:
+        items.map((item) => `${item.name} (x${item.quantity})`).join(', ') ||
+        draft.selectedProduct.trim() ||
+        'Equipment enquiry',
       details:
         [
           draft.additionalRequirements.trim(),
           draft.companyWebsite.trim() ? `Company website: ${draft.companyWebsite.trim()}` : '',
         ]
           .filter(Boolean)
-          .join('\n\n') || 'See selected equipment and delivery location.',
+          .join('\n\n') || 'See selected equipment.',
       preferredContact: draft.preferredContact,
       items: items.map((item) => ({
         productId: item.productId,
@@ -273,46 +263,58 @@ export default function Enquiry() {
       source: 'product-enquiry',
     });
 
-    if (!result.saved) {
+    if (!result.saved || !result.reference) {
       popup?.close();
-      lastSubmitRef.current = 0;
-      setSubmitError(result.error || 'The enquiry could not be saved. Please try again.');
       setIsOpeningChannel(false);
+      setPopupOpened(false);
+      setSubmitError(result.error || 'The enquiry could not be saved. Please try again.');
+      lastSubmitRef.current = 0;
       return;
     }
 
-    setSubmittedResult(result);
-
-    const reference = result.reference || '';
-    const savedWhatsApp = enquiryWhatsAppLink({
-      reference,
+    const messageWithReference = buildEnquiryWhatsAppMessage({
+      reference: result.reference,
       name: draft.fullName,
       phone: draft.phone,
-      email: draft.email,
-      location: draft.deliveryLocation,
-      details: draft.additionalRequirements,
+      email: draft.email.trim() || undefined,
+      company: draft.companyName.trim() || undefined,
+      location: draft.deliveryLocation.trim() || undefined,
+      interest: items.length === 0 ? draft.selectedProduct : undefined,
       items: items.map((item) => ({
         name: item.name,
         quantity: item.quantity,
         categoryName: item.categoryName,
       })),
+      details: draft.additionalRequirements,
       sourceLabel: 'product enquiry',
     });
-    setSavedWhatsAppHref(savedWhatsApp);
+
+    setHandoffMessage(messageWithReference);
+    setSavedReference(result.reference);
+
+    if (popup && !popup.closed) {
+      popup.location.href = whatsappLink(messageWithReference);
+      setPopupOpened(true);
+    } else {
+      setPopupOpened(openWhatsAppChat(messageWithReference).opened);
+    }
+
     setIsOpeningChannel(false);
-    if (popup) popup.location.href = savedWhatsApp;
 
     void notifyWhatsAppByServer({
-      reference,
-      name: draft.fullName,
-      phone: draft.phone,
-      email: draft.email,
+      reference: result.reference,
+      name: draft.fullName.trim(),
+      phone: draft.phone.trim(),
+      email: draft.email.trim(),
       company: draft.companyName.trim() || undefined,
-      location: draft.deliveryLocation,
-      interest: items.map((item) => `${item.name} (x${item.quantity})`).join(', ') || 'Equipment enquiry',
-      details: draft.additionalRequirements,
+      location: draft.deliveryLocation.trim() || undefined,
+      interest:
+        items.map((item) => `${item.name} (x${item.quantity})`).join(', ') ||
+        draft.selectedProduct.trim() ||
+        'Equipment enquiry',
+      details: draft.additionalRequirements.trim(),
       items: items.map((item) => `${item.name} (x${item.quantity})`),
-    }).then(setWaNotify);
+    }).then(setNotifyStatus);
   };
 
   return (
@@ -338,95 +340,33 @@ export default function Enquiry() {
       <section className="on-dark relative overflow-hidden border-t border-white/10 bg-graphite-950 py-14 text-white sm:py-20">
         <div className="pointer-events-none absolute inset-0 bg-blueprint opacity-35" aria-hidden="true" />
         <Container className="relative">
-          {submittedResult ? (
+          {handoffMessage ? (
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35 }}
-              className="mx-auto max-w-3xl rounded-sm border border-teal-400/30 bg-graphite-900/95 p-6 shadow-deep sm:p-10"
-              role="status"
-              aria-live="polite"
             >
-              <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-teal-400/30 bg-teal-500/15 text-teal-300">
-                  <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-mono text-[0.6rem] uppercase tracking-[0.2em] text-teal-300">
-                    Recorded · saved in the HYCOTEX system
-                  </p>
-                  <h2 className="mt-1.5 font-display text-2xl font-bold !text-white sm:text-3xl">
-                    Your enquiry has been received.
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-charcoal-300">
-                    Your details are saved in the HYCOTEX enquiry system and the technical team can see them. They
-                    will respond using your preferred contact method. WhatsApp has opened in a new tab with this
-                    enquiry; press Send there to deliver a copy. Keep your reference for any follow-up.
-                  </p>
-
-                  <EnquiryReference reference={submittedResult.reference || ''} tone="dark" />
-                </div>
-              </div>
-
-              <div className="mt-6 rounded-sm border border-white/10 bg-graphite-950/90 p-4 sm:p-5">
-                <p className="font-mono text-[0.58rem] uppercase tracking-[0.18em] text-charcoal-400">
-                  Selected Equipment ({items.length} {items.length === 1 ? 'item' : 'items'} · {totalUnits} total{' '}
-                  {totalUnits === 1 ? 'unit' : 'units'})
-                </p>
-                <ul className="mt-3 divide-y divide-white/10">
-                  {items.map((item) => (
-                    <li key={item.productId} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-white">{item.name}</p>
-                        <p className="text-xs text-charcoal-400">{item.categoryName}</p>
-                      </div>
-                      <span className="shrink-0 font-mono text-xs text-teal-300">Qty: {item.quantity}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="mt-6 rounded-sm border border-white/10 bg-graphite-950/60 p-4 text-xs leading-relaxed text-charcoal-300">
-                <p className="font-mono text-[0.58rem] uppercase tracking-[0.18em] text-teal-300">What happens next</p>
-                <p className="mt-1.5">
-                  The technical team can already see your saved enquiry. They will confirm current pricing, availability,
-                  and lead time for {draft.deliveryLocation || 'your location'}, and respond via{' '}
-                  {draft.preferredContact}.
-                </p>
-                {waNotify === 'sent' && (
-                  <p className="mt-1.5 font-semibold text-teal-300">
-                    The team was also notified automatically on WhatsApp.
-                  </p>
-                )}
-                {waNotify === 'failed' && (
-                  <p className="mt-1.5 font-semibold text-red-300">
-                    The automatic WhatsApp alert did not go through; press Send in the WhatsApp tab to deliver it.
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Button href={savedWhatsAppHref || whatsappHref} variant="primary" size="lg">
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" /> Open WhatsApp again
-                </Button>
-                <Button to="/products" variant="outlineLight" size="lg">
-                  Return to catalogue
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmittedResult(null);
-                    setSubmitError('');
-                    setSavedWhatsAppHref('');
-                    setWaNotify(null);
-                    lastSubmitRef.current = 0;
-                  }}
-                  className="px-3 py-2 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-charcoal-400 transition-colors hover:text-white"
-                >
-                  Edit details
-                </button>
-              </div>
+              <WhatsAppHandoffPanel
+                message={handoffMessage}
+                reference={savedReference}
+                popupOpened={popupOpened}
+                notifyStatus={notifyStatus}
+                tone="dark"
+                onReset={() => {
+                  setHandoffMessage(null);
+                  setSubmitError('');
+                  setSavedReference(null);
+                  setNotifyStatus(null);
+                  lastSubmitRef.current = 0;
+                }}
+                resetLabel="Edit details"
+                extraActions={
+                  <Button to="/products" variant="outlineLight" size="lg">
+                    Return to catalogue
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                }
+              />
             </motion.div>
           ) : (
             <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-start lg:gap-12">
@@ -513,8 +453,9 @@ export default function Enquiry() {
                       <input
                         id="enq-email"
                         type="email"
-                        required
+                        inputMode="email"
                         autoComplete="email"
+                        required
                         value={draft.email}
                         onChange={(e) => setField('email', e.target.value)}
                         placeholder="name@company.com"
@@ -531,11 +472,12 @@ export default function Enquiry() {
 
                     <div>
                       <label htmlFor="enq-phone" className={labelCls}>
-                        Phone / WhatsApp number <span className="text-ember-400">*</span>
+                        WhatsApp number <span className="text-ember-400">*</span>
                       </label>
                       <input
                         id="enq-phone"
                         type="tel"
+                        inputMode="tel"
                         required
                         autoComplete="tel"
                         value={draft.phone}
@@ -630,9 +572,37 @@ export default function Enquiry() {
                     </div>
                   </div>
 
+                  {items.length === 0 && (
+                    <div className="mt-5">
+                      <label htmlFor="enq-product" className={labelCls}>
+                        Selected product / equipment <span className="text-ember-400">*</span>
+                      </label>
+                      <input
+                        id="enq-product"
+                        list="enq-product-list"
+                        value={draft.selectedProduct}
+                        onChange={(e) => setField('selectedProduct', e.target.value)}
+                        placeholder="Select from catalogue or type product name"
+                        aria-invalid={Boolean(errors.selectedProduct)}
+                        aria-describedby={errors.selectedProduct ? 'enq-product-err' : undefined}
+                        className={inputCls}
+                      />
+                      <datalist id="enq-product-list">
+                        {catalogueProducts.map((p) => (
+                          <option key={p.id} value={p.name} />
+                        ))}
+                      </datalist>
+                      {errors.selectedProduct && (
+                        <p id="enq-product-err" className="mt-1.5 text-xs text-ember-300">
+                          {errors.selectedProduct}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   <div className="mt-5">
                     <label htmlFor="enq-notes" className={labelCls}>
-                      Additional requirements (optional)
+                      Enquiry message <span className="text-ember-400">*</span>
                     </label>
                     <textarea
                       id="enq-notes"
@@ -640,26 +610,33 @@ export default function Enquiry() {
                       value={draft.additionalRequirements}
                       onChange={(e) => setField('additionalRequirements', e.target.value)}
                       placeholder="Duty conditions, flow/head/kVA requirements, required delivery timeline, or site notes…"
+                      aria-invalid={Boolean(errors.additionalRequirements)}
+                      aria-describedby={errors.additionalRequirements ? 'enq-notes-err' : undefined}
                       className={inputCls}
                     />
+                    {errors.additionalRequirements && (
+                      <p id="enq-notes-err" className="mt-1.5 text-xs text-ember-300">
+                        {errors.additionalRequirements}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-7 border-t border-white/10 pt-6">
-                    <Button type="submit" size="lg" disabled={isOpeningChannel} className="w-full">
+                    <Button type="submit" variant="whatsapp" size="lg" disabled={isOpeningChannel} className="w-full">
                       {isOpeningChannel ? (
                         <>
-                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Saving enquiry…
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Preparing WhatsApp…
                         </>
                       ) : (
                         <>
-                          <Send className="h-4 w-4" aria-hidden="true" /> Submit enquiry
+                          <WhatsAppIcon className="h-5 w-5" /> Submit Enquiry via WhatsApp
                         </>
                       )}
                     </Button>
                     <p className="mt-3 text-xs leading-relaxed text-charcoal-400">
-                      Submitting saves your complete equipment list and contact details to the HYCOTEX enquiry
-                      system, shows your reference on screen, and opens WhatsApp so you can send a copy. No email is
-                      required and no payment is taken online.
+                      Your enquiry is saved to the secure HYCOTEX system first. WhatsApp then opens (mobile app or
+                      WhatsApp Web) with your selected product(s), your reference and the enquiry message pre-filled
+                      so you can review and send it.
                     </p>
                   </div>
                 </form>

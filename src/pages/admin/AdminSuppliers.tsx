@@ -11,8 +11,8 @@ export default function AdminSuppliers() {
         <Building2 className="mx-auto h-9 w-9 text-charcoal-400" aria-hidden="true" />
         <h2 className="mt-4 font-display text-xl font-bold !text-white">No supplier records stored yet</h2>
         <p className="mx-auto mt-2 max-w-lg text-sm text-charcoal-300">
-          Add verified equipment suppliers, contact persons, locations, and verification statuses once Supabase is
-          connected.
+          Supplier management is not available in this release. Supplier records currently need to be maintained
+          directly in the database; contact persons, locations, and verification statuses can be stored there.
         </p>
       </div>
     </AdminLayout>

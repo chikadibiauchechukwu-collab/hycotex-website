@@ -28,6 +28,7 @@ export default function AdminOrders() {
   useDocumentTitle('Orders — HYCOTEX Admin');
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!supabase) return;
@@ -35,7 +36,8 @@ export default function AdminOrders() {
       .from('orders')
       .select('*')
       .order('created_at', { ascending: false })
-      .then(({ data }) => {
+      .then(({ data, error: loadError }) => {
+        if (loadError) setError(loadError.message);
         setOrders((data as OrderRow[]) ?? []);
         setLoading(false);
       });
@@ -43,14 +45,22 @@ export default function AdminOrders() {
 
   const updateOrder = async (id: string, patch: Partial<OrderRow>) => {
     if (!supabase) return;
-    const { error } = await supabase.from('orders').update(patch).eq('id', id);
-    if (!error) {
-      setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)));
+    const { error: updateError } = await supabase.from('orders').update(patch).eq('id', id);
+    if (updateError) {
+      setError(updateError.message);
+      return;
     }
+    setError('');
+    setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)));
   };
 
   return (
     <AdminLayout title="Order Management" subtitle="Track customer orders, verify payments, and manage fulfilment">
+      {error && (
+        <div className="mb-4 rounded-sm border border-ember-400/40 bg-ember-500/10 p-3 text-xs text-ember-200">
+          {error}
+        </div>
+      )}
       {loading ? (
         <p className="text-sm text-charcoal-400">Loading orders…</p>
       ) : orders.length === 0 ? (
@@ -80,12 +90,12 @@ export default function AdminOrders() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
                   <select
                     value={order.status}
                     onChange={(e) => void updateOrder(order.id, { status: e.target.value })}
                     aria-label={`Order status for ${order.order_number}`}
-                    className="rounded-sm border border-white/15 bg-graphite-950 px-3 py-1.5 text-xs text-white"
+                    className="min-h-[44px] w-full rounded-sm border border-white/15 bg-graphite-950 px-3 py-2 text-xs text-white sm:min-h-[36px] sm:w-auto sm:py-1.5"
                   >
                     {ORDER_STATUSES.map((s) => (
                       <option key={s} value={s}>{s}</option>
@@ -95,7 +105,7 @@ export default function AdminOrders() {
                     value={order.payment_status}
                     onChange={(e) => void updateOrder(order.id, { payment_status: e.target.value })}
                     aria-label={`Payment status for ${order.order_number}`}
-                    className="rounded-sm border border-white/15 bg-graphite-950 px-3 py-1.5 text-xs text-white"
+                    className="min-h-[44px] w-full rounded-sm border border-white/15 bg-graphite-950 px-3 py-2 text-xs text-white sm:min-h-[36px] sm:w-auto sm:py-1.5"
                   >
                     {PAYMENT_STATUSES.map((s) => (
                       <option key={s} value={s}>Pay: {s}</option>

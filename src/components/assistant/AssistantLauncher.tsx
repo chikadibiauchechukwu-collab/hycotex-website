@@ -12,7 +12,7 @@ export function AssistantLauncher({ open, onToggle }: Props) {
       onClick={onToggle}
       aria-expanded={open}
       aria-label={open ? 'Close HYCOTEX AI Assistant' : 'Open HYCOTEX AI Assistant'}
-      className="group fixed bottom-24 right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full border border-teal-400/40 bg-graphite-950 text-white shadow-deep transition-all hover:-translate-y-0.5 hover:border-teal-400 hover:bg-graphite-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-400"
+      className="group fixed bottom-[4.5rem] right-4 z-50 inline-flex h-12 w-12 items-center justify-center rounded-full border border-teal-400/40 bg-graphite-950 text-white shadow-deep transition-all hover:-translate-y-0.5 hover:border-teal-400 hover:bg-graphite-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-400 sm:bottom-24 sm:right-5 sm:h-14 sm:w-14"
     >
       <span
         className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-teal-400/30 transition-opacity group-hover:ring-teal-400/60"

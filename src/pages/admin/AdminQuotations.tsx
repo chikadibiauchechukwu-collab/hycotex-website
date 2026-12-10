@@ -16,6 +16,7 @@ export default function AdminQuotations() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const [customerId, setCustomerId] = useState('');
   const [itemName, setItemName] = useState('');
@@ -52,9 +53,10 @@ export default function AdminQuotations() {
     e.preventDefault();
     if (!supabase || !itemName.trim()) return;
     setSaving(true);
+    setError('');
     const quoteNumber = `QT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
-    const { data: qData } = await supabase
+    const { data: qData, error: qError } = await supabase
       .from('quotations')
       .insert({
         quote_number: quoteNumber,
@@ -69,13 +71,24 @@ export default function AdminQuotations() {
       .select('id')
       .single();
 
-    if (qData?.id) {
-      await supabase.from('quotation_items').insert({
-        quotation_id: qData.id,
-        product_name: itemName.trim(),
-        quantity: qtyNum,
-        unit_price_ngn: unitNum,
-      });
+    if (qError || !qData?.id) {
+      setError(qError?.message || 'The quotation could not be saved.');
+      setSaving(false);
+      return;
+    }
+
+    const { error: itemError } = await supabase.from('quotation_items').insert({
+      quotation_id: qData.id,
+      product_name: itemName.trim(),
+      quantity: qtyNum,
+      unit_price_ngn: unitNum,
+    });
+
+    if (itemError) {
+      setError(`Quotation ${quoteNumber} was created, but its line item failed: ${itemError.message}`);
+      setSaving(false);
+      await load();
+      return;
     }
 
     setSaving(false);
@@ -86,10 +99,13 @@ export default function AdminQuotations() {
 
   const updateStatus = async (id: string, status: DbQuotation['status']) => {
     if (!supabase) return;
-    const { error } = await supabase.from('quotations').update({ status }).eq('id', id);
-    if (!error) {
-      setQuotes((prev) => prev.map((q) => (q.id === id ? { ...q, status } : q)));
+    const { error: updateError } = await supabase.from('quotations').update({ status }).eq('id', id);
+    if (updateError) {
+      setError(updateError.message);
+      return;
     }
+    setError('');
+    setQuotes((prev) => prev.map((q) => (q.id === id ? { ...q, status } : q)));
   };
 
   return (
@@ -115,6 +131,12 @@ export default function AdminQuotations() {
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="mb-4 rounded-sm border border-ember-400/40 bg-ember-500/10 p-3 text-xs text-ember-200">
+          {error}
+        </div>
+      )}
 
       {showForm && (
         <form onSubmit={handleCreate} className="mb-6 space-y-3 rounded-sm border border-white/10 bg-graphite-900/90 p-5">
@@ -150,40 +172,75 @@ export default function AdminQuotations() {
           <h2 className="mt-4 font-display text-xl font-bold !text-white">No quotations created yet</h2>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-sm border border-white/10 bg-graphite-900/90">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 bg-graphite-950 font-mono text-[0.58rem] uppercase text-charcoal-400">
-              <tr>
-                <th className="px-4 py-3">Quote #</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Total</th>
-                <th className="px-4 py-3">Validity</th>
-                <th className="px-4 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/10">
-              {quotes.map((q) => (
-                <tr key={q.id} className="hover:bg-white/5">
-                  <td className="px-4 py-3 font-mono text-teal-300">{q.quote_number}</td>
-                  <td className="px-4 py-3 text-white">{q.customers?.full_name ?? 'Customer'}</td>
-                  <td className="px-4 py-3 font-mono text-white">{formatNaira(Number(q.total_amount_ngn || 0))}</td>
-                  <td className="px-4 py-3 text-charcoal-300">{q.validity_days} days</td>
-                  <td className="px-4 py-3">
-                    <select
-                      value={q.status}
-                      onChange={(e) => void updateStatus(q.id, e.target.value as DbQuotation['status'])}
-                      className="rounded-sm border border-white/15 bg-graphite-950 px-2.5 py-1 text-xs text-white"
-                    >
-                      {QUOTE_STATUSES.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                  </td>
+        <>
+          {/* Mobile card view */}
+          <div className="space-y-3 sm:hidden">
+            {quotes.map((q) => (
+              <div key={q.id} className="rounded-sm border border-white/10 bg-graphite-900/90 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-xs text-teal-300">{q.quote_number}</p>
+                    <p className="mt-1 font-display text-sm font-bold text-white">
+                      {q.customers?.full_name ?? 'Customer'}
+                    </p>
+                  </div>
+                  <p className="font-mono text-xs font-semibold text-white">
+                    {formatNaira(Number(q.total_amount_ngn || 0))}
+                  </p>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+                  <span className="text-xs text-charcoal-300">Valid {q.validity_days} days</span>
+                  <select
+                    value={q.status}
+                    onChange={(e) => void updateStatus(q.id, e.target.value as DbQuotation['status'])}
+                    aria-label={`Status for ${q.quote_number}`}
+                    className="min-h-[44px] rounded-sm border border-white/15 bg-graphite-950 px-3 py-2 text-xs text-white"
+                  >
+                    {QUOTE_STATUSES.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop table view */}
+          <div className="hidden overflow-x-auto rounded-sm border border-white/10 bg-graphite-900/90 sm:block">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-white/10 bg-graphite-950 font-mono text-[0.58rem] uppercase text-charcoal-400">
+                <tr>
+                  <th className="px-4 py-3">Quote #</th>
+                  <th className="px-4 py-3">Customer</th>
+                  <th className="px-4 py-3">Total</th>
+                  <th className="px-4 py-3">Validity</th>
+                  <th className="px-4 py-3">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                {quotes.map((q) => (
+                  <tr key={q.id} className="hover:bg-white/5">
+                    <td className="px-4 py-3 font-mono text-teal-300">{q.quote_number}</td>
+                    <td className="px-4 py-3 text-white">{q.customers?.full_name ?? 'Customer'}</td>
+                    <td className="px-4 py-3 font-mono text-white">{formatNaira(Number(q.total_amount_ngn || 0))}</td>
+                    <td className="px-4 py-3 text-charcoal-300">{q.validity_days} days</td>
+                    <td className="px-4 py-3">
+                      <select
+                        value={q.status}
+                        onChange={(e) => void updateStatus(q.id, e.target.value as DbQuotation['status'])}
+                        className="rounded-sm border border-white/15 bg-graphite-950 px-2.5 py-1 text-xs text-white"
+                      >
+                        {QUOTE_STATUSES.map((s) => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </AdminLayout>
   );

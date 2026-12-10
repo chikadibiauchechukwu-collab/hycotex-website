@@ -31,6 +31,7 @@ export default function AdminProducts() {
       supabase.from('products').select('*').order('created_at', { ascending: false }),
       supabase.from('categories').select('*').order('sort_order', { ascending: true }),
     ]);
+    if (prodRes.error) setError(prodRes.error.message);
     setProducts((prodRes.data as DbProduct[]) ?? []);
     setCategories((catRes.data as DbCategory[]) ?? []);
     setLoading(false);
@@ -97,9 +98,12 @@ export default function AdminProducts() {
       .from('products')
       .update({ is_active: !product.is_active })
       .eq('id', product.id);
-    if (!err) {
-      setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, is_active: !p.is_active } : p)));
+    if (err) {
+      setError(err.message);
+      return;
     }
+    setError('');
+    setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, is_active: !p.is_active } : p)));
   };
 
   return (
@@ -125,6 +129,12 @@ export default function AdminProducts() {
           {showForm ? 'Close Form' : 'Add Product'}
         </button>
       </div>
+
+      {error && !showForm && (
+        <div className="mt-4 rounded-sm border border-ember-400/40 bg-ember-500/10 p-3 text-xs text-ember-200">
+          {error}
+        </div>
+      )}
 
       {showForm && (
         <form onSubmit={handleCreate} className="mt-5 rounded-sm border border-white/10 bg-graphite-900/90 p-5 space-y-4">

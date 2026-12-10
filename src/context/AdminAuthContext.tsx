@@ -46,13 +46,19 @@ async function resolveActiveProfile(
     return { user: null, error: 'Your account is not active in HYCOTEX staff profiles. Contact the system owner.' };
   }
 
-  const role: AdminRole =
-    profile.role === 'owner' ||
-    profile.role === 'admin' ||
-    profile.role === 'sales' ||
-    profile.role === 'inventory'
-      ? profile.role
-      : 'sales';
+  if (
+    profile.role !== 'owner' &&
+    profile.role !== 'admin' &&
+    profile.role !== 'sales' &&
+    profile.role !== 'inventory'
+  ) {
+    return {
+      user: null,
+      error: 'Your staff profile has an unrecognised role. Contact the system owner.',
+    };
+  }
+
+  const role: AdminRole = profile.role;
 
   return {
     user: {
@@ -95,12 +101,24 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted) return;
-      const resolved = await resolveActiveProfile(session?.user ?? null);
-      if (!mounted) return;
-      setUser(resolved.user);
-      setLoading(false);
+      // Defer the profile lookup out of the auth callback. supabase-js holds an
+      // internal auth lock while dispatching this event; awaiting a Supabase
+      // query inside it can deadlock session refresh.
+      setTimeout(() => {
+        resolveActiveProfile(session?.user ?? null)
+          .then((resolved) => {
+            if (!mounted) return;
+            setUser(resolved.user);
+            setLoading(false);
+          })
+          .catch(() => {
+            if (!mounted) return;
+            setUser(null);
+            setLoading(false);
+          });
+      }, 0);
     });
 
     return () => {
